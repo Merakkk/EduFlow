@@ -1,0 +1,3113 @@
+[
+  {
+    "command": "command.batch",
+    "params": {
+      "label": "EduFlow academic dashboard",
+      "commands": [
+        {
+          "command": "page.rename",
+          "params": {
+            "name": "01 · Dashboard — Academic planner"
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "screen",
+          "params": {
+            "type": "frame",
+            "name": "EduFlow · Dashboard desktop · 1440",
+            "width": 1440,
+            "height": 1000,
+            "props": {
+              "fill": "#FAF9F6",
+              "clip": true
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n1",
+          "params": {
+            "type": "rectangle",
+            "name": "Sidebar",
+            "x": 0,
+            "y": 0,
+            "width": 228,
+            "height": 1000,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#F5F4F0",
+              "cornerRadius": 0
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n2",
+          "params": {
+            "type": "rectangle",
+            "name": "Sidebar edge",
+            "x": 227,
+            "y": 0,
+            "width": 1,
+            "height": 1000,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#E6E5E0",
+              "cornerRadius": 0
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n3",
+          "params": {
+            "type": "vector",
+            "name": "EduFlow monogram",
+            "x": 28,
+            "y": 33,
+            "width": 27,
+            "height": 30,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "path": "M2 3H23V9H9V14H20V20H9V26H23V32H2Z",
+              "fill": "#5351B5"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n4",
+          "params": {
+            "type": "text",
+            "name": "EduFlow",
+            "x": 67,
+            "y": 32,
+            "width": 140,
+            "height": 34.5,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "EduFlow",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Semibold",
+              "fontSize": 23,
+              "lineHeight": "135%",
+              "fill": "#252833",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n5",
+          "params": {
+            "type": "text",
+            "name": "Ruang belajar pribadi",
+            "x": 28,
+            "y": 82,
+            "width": 180,
+            "height": 18,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Ruang belajar pribadi",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 12,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n6",
+          "params": {
+            "type": "rectangle",
+            "name": "Semester switcher",
+            "x": 20,
+            "y": 115,
+            "width": 188,
+            "height": 51,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#FAF9F6",
+              "cornerRadius": 8,
+              "stroke": "#E6E5E0",
+              "strokeWeight": 1
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n7",
+          "params": {
+            "type": "text",
+            "name": "Semester 5",
+            "x": 35,
+            "y": 121,
+            "width": 140,
+            "height": 21,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Semester 5",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Semibold",
+              "fontSize": 14,
+              "lineHeight": "135%",
+              "fill": "#252833",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n8",
+          "params": {
+            "type": "text",
+            "name": "Tahun akademik 2026/27",
+            "x": 35,
+            "y": 142,
+            "width": 160,
+            "height": 16.5,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Tahun akademik 2026/27",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 11,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n9",
+          "params": {
+            "type": "vector",
+            "name": "chevron",
+            "x": 182,
+            "y": 132,
+            "width": 12,
+            "height": 12,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "path": "M7 4L13 10L7 16",
+              "fill": "none",
+              "stroke": "#737580",
+              "strokeWeight": 1.5,
+              "strokeCap": "round",
+              "strokeJoin": "round"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n10",
+          "params": {
+            "type": "rectangle",
+            "name": "Active navigation",
+            "x": 16,
+            "y": 198,
+            "width": 196,
+            "height": 39,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#E9E8E2",
+              "cornerRadius": 7
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n11",
+          "params": {
+            "type": "vector",
+            "name": "grid",
+            "x": 29,
+            "y": 207,
+            "width": 18,
+            "height": 18,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "path": "M2 2H8V8H2Z M12 2H18V8H12Z M2 12H8V18H2Z M12 12H18V18H12Z",
+              "fill": "none",
+              "stroke": "#252833",
+              "strokeWeight": 1.5,
+              "strokeCap": "round",
+              "strokeJoin": "round"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n12",
+          "params": {
+            "type": "text",
+            "name": "Ringkasan",
+            "x": 59,
+            "y": 204,
+            "width": 146,
+            "height": 21,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Ringkasan",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Semibold",
+              "fontSize": 14,
+              "lineHeight": "135%",
+              "fill": "#252833",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n13",
+          "params": {
+            "type": "vector",
+            "name": "book",
+            "x": 29,
+            "y": 254,
+            "width": 18,
+            "height": 18,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "path": "M2 3C5 2 7 2 10 4C13 2 15 2 18 3V17C15 16 13 16 10 18C7 16 5 16 2 17Z M10 4V18",
+              "fill": "none",
+              "stroke": "#737580",
+              "strokeWeight": 1.5,
+              "strokeCap": "round",
+              "strokeJoin": "round"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n14",
+          "params": {
+            "type": "text",
+            "name": "Mata kuliah",
+            "x": 59,
+            "y": 251,
+            "width": 146,
+            "height": 21,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Mata kuliah",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 14,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n15",
+          "params": {
+            "type": "vector",
+            "name": "task",
+            "x": 29,
+            "y": 301,
+            "width": 18,
+            "height": 18,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "path": "M5 3H17V18H3V3H5 M7 1H13V5H7Z M6 10L8 12L13 8",
+              "fill": "none",
+              "stroke": "#737580",
+              "strokeWeight": 1.5,
+              "strokeCap": "round",
+              "strokeJoin": "round"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n16",
+          "params": {
+            "type": "text",
+            "name": "Tugas",
+            "x": 59,
+            "y": 298,
+            "width": 146,
+            "height": 21,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Tugas",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 14,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n17",
+          "params": {
+            "type": "rectangle",
+            "name": "Task count",
+            "x": 176,
+            "y": 299,
+            "width": 21,
+            "height": 23,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#E8E7E1",
+              "cornerRadius": 5
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n18",
+          "params": {
+            "type": "text",
+            "name": "4",
+            "x": 183,
+            "y": 300,
+            "width": 16,
+            "height": 18,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "4",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 12,
+              "lineHeight": "135%",
+              "fill": "#252833",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n19",
+          "params": {
+            "type": "vector",
+            "name": "calendar",
+            "x": 29,
+            "y": 348,
+            "width": 18,
+            "height": 18,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "path": "M2 5H18V18H2Z M2 9H18 M6 2V6 M14 2V6",
+              "fill": "none",
+              "stroke": "#737580",
+              "strokeWeight": 1.5,
+              "strokeCap": "round",
+              "strokeJoin": "round"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n20",
+          "params": {
+            "type": "text",
+            "name": "Kalender",
+            "x": 59,
+            "y": 345,
+            "width": 146,
+            "height": 21,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Kalender",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 14,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n21",
+          "params": {
+            "type": "vector",
+            "name": "layers",
+            "x": 29,
+            "y": 395,
+            "width": 18,
+            "height": 18,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "path": "M1 6L10 1L19 6L10 11Z M1 11L10 16L19 11 M1 15L10 20L19 15",
+              "fill": "none",
+              "stroke": "#737580",
+              "strokeWeight": 1.5,
+              "strokeCap": "round",
+              "strokeJoin": "round"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n22",
+          "params": {
+            "type": "text",
+            "name": "Semester & nilai",
+            "x": 59,
+            "y": 392,
+            "width": 146,
+            "height": 21,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Semester & nilai",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 14,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n23",
+          "params": {
+            "type": "rectangle",
+            "name": "Divider",
+            "x": 28,
+            "y": 470,
+            "width": 172,
+            "height": 1,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#E6E5E0",
+              "cornerRadius": 0
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n24",
+          "params": {
+            "type": "text",
+            "name": "Alat belajar",
+            "x": 29,
+            "y": 494,
+            "width": 170,
+            "height": 18,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Alat belajar",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 12,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n25",
+          "params": {
+            "type": "vector",
+            "name": "upload",
+            "x": 29,
+            "y": 534,
+            "width": 18,
+            "height": 18,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "path": "M10 14V2 M5 7L10 2L15 7 M2 13V18H18V13",
+              "fill": "none",
+              "stroke": "#737580",
+              "strokeWeight": 1.5,
+              "strokeCap": "round",
+              "strokeJoin": "round"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n26",
+          "params": {
+            "type": "text",
+            "name": "Impor jadwal",
+            "x": 59,
+            "y": 530,
+            "width": 150,
+            "height": 21,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Impor jadwal",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 14,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n27",
+          "params": {
+            "type": "text",
+            "name": "Satu hari, satu langkah.",
+            "x": 28,
+            "y": 745,
+            "width": 170,
+            "height": 27,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Satu hari, satu langkah.",
+              "fontFamily": "Georgia",
+              "fontStyle": "Regular",
+              "fontSize": 18,
+              "lineHeight": "135%",
+              "fill": "#252833",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n28",
+          "params": {
+            "type": "text",
+            "name": "Atur ritmemu sendiri.",
+            "x": 28,
+            "y": 797,
+            "width": 180,
+            "height": 18,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Atur ritmemu sendiri.",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 12,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n29",
+          "params": {
+            "type": "rectangle",
+            "name": "Divider",
+            "x": 24,
+            "y": 865,
+            "width": 180,
+            "height": 1,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#E6E5E0",
+              "cornerRadius": 0
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n30",
+          "params": {
+            "type": "vector",
+            "name": "settings",
+            "x": 29,
+            "y": 885,
+            "width": 18,
+            "height": 18,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "path": "M10 1V4 M10 16V19 M1 10H4 M16 10H19 M4 4L6 6 M14 14L16 16 M4 16L6 14 M14 6L16 4 M10 6A4 4 0 1 0 10 14A4 4 0 1 0 10 6",
+              "fill": "none",
+              "stroke": "#737580",
+              "strokeWeight": 1.5,
+              "strokeCap": "round",
+              "strokeJoin": "round"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n31",
+          "params": {
+            "type": "text",
+            "name": "Pengaturan",
+            "x": 59,
+            "y": 882,
+            "width": 150,
+            "height": 21,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Pengaturan",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 14,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n32",
+          "params": {
+            "type": "rectangle",
+            "name": "Avatar",
+            "x": 26,
+            "y": 935,
+            "width": 34,
+            "height": 34,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#E6E4F0",
+              "cornerRadius": 17
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n33",
+          "params": {
+            "type": "text",
+            "name": "H",
+            "x": 37,
+            "y": 940,
+            "width": 25,
+            "height": 24,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "H",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Semibold",
+              "fontSize": 16,
+              "lineHeight": "135%",
+              "fill": "#5351B5",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n34",
+          "params": {
+            "type": "text",
+            "name": "Helri",
+            "x": 71,
+            "y": 930,
+            "width": 125,
+            "height": 21,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Helri",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Semibold",
+              "fontSize": 14,
+              "lineHeight": "135%",
+              "fill": "#252833",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n35",
+          "params": {
+            "type": "text",
+            "name": "Akun pribadi",
+            "x": 71,
+            "y": 952,
+            "width": 125,
+            "height": 16.5,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Akun pribadi",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 11,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n36",
+          "params": {
+            "type": "text",
+            "name": "Ringkasan",
+            "x": 276,
+            "y": 29,
+            "width": 250,
+            "height": 19.5,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Ringkasan",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 13,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n37",
+          "params": {
+            "type": "vector",
+            "name": "search",
+            "x": 1292,
+            "y": 30,
+            "width": 18,
+            "height": 18,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "path": "M8 2A6 6 0 1 0 8 14A6 6 0 1 0 8 2 M13 13L19 19",
+              "fill": "none",
+              "stroke": "#737580",
+              "strokeWeight": 1.5,
+              "strokeCap": "round",
+              "strokeJoin": "round"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n38",
+          "params": {
+            "type": "vector",
+            "name": "bell",
+            "x": 1335,
+            "y": 30,
+            "width": 18,
+            "height": 18,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "path": "M4 14V8A6 6 0 0 1 16 8V14L18 16H2Z M8 19H12",
+              "fill": "none",
+              "stroke": "#737580",
+              "strokeWeight": 1.5,
+              "strokeCap": "round",
+              "strokeJoin": "round"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n39",
+          "params": {
+            "type": "rectangle",
+            "name": "Live dot",
+            "x": 1376,
+            "y": 36,
+            "width": 6,
+            "height": 6,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#47715E",
+              "cornerRadius": 3
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n40",
+          "params": {
+            "type": "text",
+            "name": "Ruang untuk fokus.",
+            "x": 274,
+            "y": 75,
+            "width": 800,
+            "height": 58.5,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Ruang untuk fokus.",
+              "fontFamily": "Georgia",
+              "fontStyle": "Regular",
+              "fontSize": 39,
+              "lineHeight": "135%",
+              "fill": "#252833",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n41",
+          "params": {
+            "type": "text",
+            "name": "Senin, 9 November 2026  /  2 kelas hari ini · 4 tugas aktif",
+            "x": 276,
+            "y": 137,
+            "width": 780,
+            "height": 21,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Senin, 9 November 2026  /  2 kelas hari ini · 4 tugas aktif",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 14,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n42",
+          "params": {
+            "type": "rectangle",
+            "name": "Primary action",
+            "x": 1225,
+            "y": 94,
+            "width": 167,
+            "height": 41,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#5351B5",
+              "cornerRadius": 7
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n43",
+          "params": {
+            "type": "vector",
+            "name": "plus",
+            "x": 1240,
+            "y": 105,
+            "width": 18,
+            "height": 18,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "path": "M10 3V17 M3 10H17",
+              "fill": "none",
+              "stroke": "#FFFFFF",
+              "strokeWeight": 1.5,
+              "strokeCap": "round",
+              "strokeJoin": "round"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n44",
+          "params": {
+            "type": "text",
+            "name": "Tambah tugas",
+            "x": 1269,
+            "y": 103,
+            "width": 118,
+            "height": 21,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Tambah tugas",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Semibold",
+              "fontSize": 14,
+              "lineHeight": "135%",
+              "fill": "#FFFFFF",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n45",
+          "params": {
+            "type": "rectangle",
+            "name": "Divider",
+            "x": 276,
+            "y": 186,
+            "width": 1116,
+            "height": 1,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#E6E5E0",
+              "cornerRadius": 0
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n46",
+          "params": {
+            "type": "text",
+            "name": "November 2026",
+            "x": 276,
+            "y": 210,
+            "width": 155,
+            "height": 24,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "November 2026",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Semibold",
+              "fontSize": 16,
+              "lineHeight": "135%",
+              "fill": "#252833",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n47",
+          "params": {
+            "type": "text",
+            "name": "Pekan 09—15",
+            "x": 276,
+            "y": 237,
+            "width": 150,
+            "height": 18,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Pekan 09—15",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 12,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n48",
+          "params": {
+            "type": "rectangle",
+            "name": "Selected Monday",
+            "x": 469,
+            "y": 204,
+            "width": 99,
+            "height": 64,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#EEEDF8",
+              "cornerRadius": 8
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n49",
+          "params": {
+            "type": "text",
+            "name": "Sen",
+            "x": 482,
+            "y": 211,
+            "width": 70,
+            "height": 18,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Sen",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 12,
+              "lineHeight": "135%",
+              "fill": "#5351B5",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n50",
+          "params": {
+            "type": "text",
+            "name": "9",
+            "x": 482,
+            "y": 231,
+            "width": 60,
+            "height": 30,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "9",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 20,
+              "lineHeight": "135%",
+              "fill": "#5351B5",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n51",
+          "params": {
+            "type": "rectangle",
+            "name": "Class day",
+            "x": 544,
+            "y": 241,
+            "width": 4,
+            "height": 4,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#5351B5",
+              "cornerRadius": 2
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n52",
+          "params": {
+            "type": "text",
+            "name": "Sel",
+            "x": 598,
+            "y": 211,
+            "width": 70,
+            "height": 18,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Sel",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 12,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n53",
+          "params": {
+            "type": "text",
+            "name": "10",
+            "x": 598,
+            "y": 231,
+            "width": 60,
+            "height": 30,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "10",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 20,
+              "lineHeight": "135%",
+              "fill": "#252833",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n54",
+          "params": {
+            "type": "rectangle",
+            "name": "Class day",
+            "x": 660,
+            "y": 241,
+            "width": 4,
+            "height": 4,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#C0BFB8",
+              "cornerRadius": 2
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n55",
+          "params": {
+            "type": "text",
+            "name": "Rab",
+            "x": 714,
+            "y": 211,
+            "width": 70,
+            "height": 18,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Rab",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 12,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n56",
+          "params": {
+            "type": "text",
+            "name": "11",
+            "x": 714,
+            "y": 231,
+            "width": 60,
+            "height": 30,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "11",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 20,
+              "lineHeight": "135%",
+              "fill": "#252833",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n57",
+          "params": {
+            "type": "rectangle",
+            "name": "Class day",
+            "x": 776,
+            "y": 241,
+            "width": 4,
+            "height": 4,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#C0BFB8",
+              "cornerRadius": 2
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n58",
+          "params": {
+            "type": "text",
+            "name": "Kam",
+            "x": 830,
+            "y": 211,
+            "width": 70,
+            "height": 18,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Kam",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 12,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n59",
+          "params": {
+            "type": "text",
+            "name": "12",
+            "x": 830,
+            "y": 231,
+            "width": 60,
+            "height": 30,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "12",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 20,
+              "lineHeight": "135%",
+              "fill": "#252833",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n60",
+          "params": {
+            "type": "rectangle",
+            "name": "Class day",
+            "x": 892,
+            "y": 241,
+            "width": 4,
+            "height": 4,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#C0BFB8",
+              "cornerRadius": 2
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n61",
+          "params": {
+            "type": "text",
+            "name": "Jum",
+            "x": 946,
+            "y": 211,
+            "width": 70,
+            "height": 18,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Jum",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 12,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n62",
+          "params": {
+            "type": "text",
+            "name": "13",
+            "x": 946,
+            "y": 231,
+            "width": 60,
+            "height": 30,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "13",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 20,
+              "lineHeight": "135%",
+              "fill": "#252833",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n63",
+          "params": {
+            "type": "rectangle",
+            "name": "Class day",
+            "x": 1008,
+            "y": 241,
+            "width": 4,
+            "height": 4,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#C0BFB8",
+              "cornerRadius": 2
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n64",
+          "params": {
+            "type": "text",
+            "name": "Sab",
+            "x": 1062,
+            "y": 211,
+            "width": 70,
+            "height": 18,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Sab",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 12,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n65",
+          "params": {
+            "type": "text",
+            "name": "14",
+            "x": 1062,
+            "y": 231,
+            "width": 60,
+            "height": 30,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "14",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 20,
+              "lineHeight": "135%",
+              "fill": "#252833",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n66",
+          "params": {
+            "type": "text",
+            "name": "Min",
+            "x": 1178,
+            "y": 211,
+            "width": 70,
+            "height": 18,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Min",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 12,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n67",
+          "params": {
+            "type": "text",
+            "name": "15",
+            "x": 1178,
+            "y": 231,
+            "width": 60,
+            "height": 30,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "15",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 20,
+              "lineHeight": "135%",
+              "fill": "#252833",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n68",
+          "params": {
+            "type": "rectangle",
+            "name": "Divider",
+            "x": 276,
+            "y": 286,
+            "width": 1116,
+            "height": 1,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#E6E5E0",
+              "cornerRadius": 0
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n69",
+          "params": {
+            "type": "text",
+            "name": "Agenda hari ini",
+            "x": 276,
+            "y": 315,
+            "width": 440,
+            "height": 31.5,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Agenda hari ini",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Semibold",
+              "fontSize": 21,
+              "lineHeight": "135%",
+              "fill": "#252833",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n70",
+          "params": {
+            "type": "rectangle",
+            "name": "2 kelas",
+            "x": 938,
+            "y": 316,
+            "width": 74,
+            "height": 25,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#F3F2EE",
+              "cornerRadius": 5
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n71",
+          "params": {
+            "type": "text",
+            "name": "2 kelas",
+            "x": 947,
+            "y": 319,
+            "width": 62,
+            "height": 18,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "2 kelas",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 12,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n72",
+          "params": {
+            "type": "text",
+            "name": "Lihat kalender",
+            "x": 1257,
+            "y": 320,
+            "width": 115,
+            "height": 19.5,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Lihat kalender",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 13,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n73",
+          "params": {
+            "type": "vector",
+            "name": "arrow",
+            "x": 1372,
+            "y": 319,
+            "width": 16,
+            "height": 16,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "path": "M3 10H17 M12 5L17 10L12 15",
+              "fill": "none",
+              "stroke": "#737580",
+              "strokeWeight": 1.5,
+              "strokeCap": "round",
+              "strokeJoin": "round"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n74",
+          "params": {
+            "type": "rectangle",
+            "name": "Daily agenda",
+            "x": 276,
+            "y": 363,
+            "width": 736,
+            "height": 328,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#F1F0EC",
+              "cornerRadius": 10
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n75",
+          "params": {
+            "type": "text",
+            "name": "08.00",
+            "x": 299,
+            "y": 392,
+            "width": 78,
+            "height": 25.5,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "08.00",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 17,
+              "lineHeight": "135%",
+              "fill": "#252833",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n76",
+          "params": {
+            "type": "text",
+            "name": "09.40",
+            "x": 299,
+            "y": 419,
+            "width": 70,
+            "height": 18,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "09.40",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 12,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n77",
+          "params": {
+            "type": "rectangle",
+            "name": "RPL accent",
+            "x": 382,
+            "y": 388,
+            "width": 3,
+            "height": 115,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#5351B5",
+              "cornerRadius": 1
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n78",
+          "params": {
+            "type": "text",
+            "name": "IF-301 · 3 SKS",
+            "x": 406,
+            "y": 389,
+            "width": 380,
+            "height": 16.5,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "IF-301 · 3 SKS",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 11,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n79",
+          "params": {
+            "type": "text",
+            "name": "Rekayasa Perangkat Lunak",
+            "x": 406,
+            "y": 415,
+            "width": 540,
+            "height": 30,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Rekayasa Perangkat Lunak",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Semibold",
+              "fontSize": 20,
+              "lineHeight": "135%",
+              "fill": "#252833",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n80",
+          "params": {
+            "type": "text",
+            "name": "Dr. Ir. Hermawan, M.T.",
+            "x": 406,
+            "y": 449,
+            "width": 470,
+            "height": 19.5,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Dr. Ir. Hermawan, M.T.",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 13,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n81",
+          "params": {
+            "type": "text",
+            "name": "Ruang 402, Gedung Baru",
+            "x": 406,
+            "y": 475,
+            "width": 470,
+            "height": 19.5,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Ruang 402, Gedung Baru",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 13,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n82",
+          "params": {
+            "type": "rectangle",
+            "name": "Divider",
+            "x": 299,
+            "y": 527,
+            "width": 688,
+            "height": 1,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#DDDDD5",
+              "cornerRadius": 0
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n83",
+          "params": {
+            "type": "text",
+            "name": "13.00",
+            "x": 299,
+            "y": 551,
+            "width": 78,
+            "height": 25.5,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "13.00",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 17,
+              "lineHeight": "135%",
+              "fill": "#252833",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n84",
+          "params": {
+            "type": "text",
+            "name": "14.40",
+            "x": 299,
+            "y": 578,
+            "width": 70,
+            "height": 18,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "14.40",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 12,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n85",
+          "params": {
+            "type": "rectangle",
+            "name": "Basis data accent",
+            "x": 382,
+            "y": 550,
+            "width": 3,
+            "height": 109,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#AAA5C0",
+              "cornerRadius": 1
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n86",
+          "params": {
+            "type": "text",
+            "name": "IF-303 · 3 SKS",
+            "x": 406,
+            "y": 550,
+            "width": 380,
+            "height": 16.5,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "IF-303 · 3 SKS",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 11,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n87",
+          "params": {
+            "type": "text",
+            "name": "Sistem Basis Data",
+            "x": 406,
+            "y": 576,
+            "width": 540,
+            "height": 30,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Sistem Basis Data",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Semibold",
+              "fontSize": 20,
+              "lineHeight": "135%",
+              "fill": "#252833",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n88",
+          "params": {
+            "type": "text",
+            "name": "Amalia Lestari, S.Kom., M.I.T.",
+            "x": 406,
+            "y": 611,
+            "width": 500,
+            "height": 19.5,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Amalia Lestari, S.Kom., M.I.T.",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 13,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n89",
+          "params": {
+            "type": "text",
+            "name": "Lab Database 2",
+            "x": 406,
+            "y": 638,
+            "width": 400,
+            "height": 19.5,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Lab Database 2",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 13,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n90",
+          "params": {
+            "type": "rectangle",
+            "name": "Deadline section",
+            "x": 1036,
+            "y": 363,
+            "width": 356,
+            "height": 328,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#FFFFFF",
+              "cornerRadius": 10,
+              "stroke": "#E6E5E0",
+              "strokeWeight": 1
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n91",
+          "params": {
+            "type": "text",
+            "name": "Deadline terdekat",
+            "x": 1058,
+            "y": 383,
+            "width": 310,
+            "height": 25.5,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Deadline terdekat",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Semibold",
+              "fontSize": 17,
+              "lineHeight": "135%",
+              "fill": "#252833",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n92",
+          "params": {
+            "type": "text",
+            "name": "Besok · 10 Nov",
+            "x": 1058,
+            "y": 426,
+            "width": 300,
+            "height": 16.5,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Besok · 10 Nov",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Semibold",
+              "fontSize": 11,
+              "lineHeight": "135%",
+              "fill": "#A85C39",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n93",
+          "params": {
+            "type": "text",
+            "name": "Analisis Kebutuhan Sistem CRM",
+            "x": 1058,
+            "y": 446,
+            "width": 310,
+            "height": 21,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Analisis Kebutuhan Sistem CRM",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Semibold",
+              "fontSize": 14,
+              "lineHeight": "135%",
+              "fill": "#252833",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n94",
+          "params": {
+            "type": "text",
+            "name": "Rekayasa Perangkat Lunak",
+            "x": 1058,
+            "y": 469,
+            "width": 310,
+            "height": 16.5,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Rekayasa Perangkat Lunak",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 11,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n95",
+          "params": {
+            "type": "rectangle",
+            "name": "Divider",
+            "x": 1058,
+            "y": 499,
+            "width": 312,
+            "height": 1,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#E6E5E0",
+              "cornerRadius": 0
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n96",
+          "params": {
+            "type": "text",
+            "name": "3 hari lagi · 12 Nov",
+            "x": 1058,
+            "y": 508,
+            "width": 300,
+            "height": 16.5,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "3 hari lagi · 12 Nov",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Semibold",
+              "fontSize": 11,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n97",
+          "params": {
+            "type": "text",
+            "name": "Implementasi Algoritma Prim",
+            "x": 1058,
+            "y": 528,
+            "width": 310,
+            "height": 21,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Implementasi Algoritma Prim",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Semibold",
+              "fontSize": 14,
+              "lineHeight": "135%",
+              "fill": "#252833",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n98",
+          "params": {
+            "type": "text",
+            "name": "Desain & Analisis Algoritma",
+            "x": 1058,
+            "y": 551,
+            "width": 310,
+            "height": 16.5,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Desain & Analisis Algoritma",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 11,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n99",
+          "params": {
+            "type": "rectangle",
+            "name": "Divider",
+            "x": 1058,
+            "y": 581,
+            "width": 312,
+            "height": 1,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#E6E5E0",
+              "cornerRadius": 0
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n100",
+          "params": {
+            "type": "text",
+            "name": "5 hari lagi · 14 Nov",
+            "x": 1058,
+            "y": 590,
+            "width": 300,
+            "height": 16.5,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "5 hari lagi · 14 Nov",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Semibold",
+              "fontSize": 11,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n101",
+          "params": {
+            "type": "text",
+            "name": "Logika Fuzzy Mamdani",
+            "x": 1058,
+            "y": 610,
+            "width": 310,
+            "height": 21,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Logika Fuzzy Mamdani",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Semibold",
+              "fontSize": 14,
+              "lineHeight": "135%",
+              "fill": "#252833",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n102",
+          "params": {
+            "type": "text",
+            "name": "Kecerdasan Buatan",
+            "x": 1058,
+            "y": 633,
+            "width": 310,
+            "height": 16.5,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Kecerdasan Buatan",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 11,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n103",
+          "params": {
+            "type": "text",
+            "name": "Tugas yang perlu perhatian",
+            "x": 276,
+            "y": 727,
+            "width": 600,
+            "height": 31.5,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Tugas yang perlu perhatian",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Semibold",
+              "fontSize": 21,
+              "lineHeight": "135%",
+              "fill": "#252833",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n104",
+          "params": {
+            "type": "text",
+            "name": "Lihat semua",
+            "x": 913,
+            "y": 733,
+            "width": 100,
+            "height": 19.5,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Lihat semua",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 13,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n105",
+          "params": {
+            "type": "rectangle",
+            "name": "Mark task complete",
+            "x": 279,
+            "y": 782,
+            "width": 16,
+            "height": 16,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "none",
+              "cornerRadius": 4,
+              "stroke": "#B5B6BB",
+              "strokeWeight": 1
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n106",
+          "params": {
+            "type": "text",
+            "name": "Analisis Kebutuhan Sistem CRM",
+            "x": 310,
+            "y": 778,
+            "width": 460,
+            "height": 21,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Analisis Kebutuhan Sistem CRM",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Semibold",
+              "fontSize": 14,
+              "lineHeight": "135%",
+              "fill": "#252833",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n107",
+          "params": {
+            "type": "text",
+            "name": "Rekayasa Perangkat Lunak",
+            "x": 310,
+            "y": 801,
+            "width": 460,
+            "height": 16.5,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Rekayasa Perangkat Lunak",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 11,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n108",
+          "params": {
+            "type": "rectangle",
+            "name": "Proses",
+            "x": 904,
+            "y": 784,
+            "width": 89,
+            "height": 25,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#EEEDF8",
+              "cornerRadius": 5
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n109",
+          "params": {
+            "type": "text",
+            "name": "Proses",
+            "x": 913,
+            "y": 787,
+            "width": 77,
+            "height": 18,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Proses",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 12,
+              "lineHeight": "135%",
+              "fill": "#5351B5",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n110",
+          "params": {
+            "type": "rectangle",
+            "name": "Divider",
+            "x": 276,
+            "y": 827,
+            "width": 736,
+            "height": 1,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#E6E5E0",
+              "cornerRadius": 0
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n111",
+          "params": {
+            "type": "rectangle",
+            "name": "Mark task complete",
+            "x": 279,
+            "y": 843,
+            "width": 16,
+            "height": 16,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "none",
+              "cornerRadius": 4,
+              "stroke": "#B5B6BB",
+              "strokeWeight": 1
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n112",
+          "params": {
+            "type": "text",
+            "name": "Implementasi Algoritma Prim",
+            "x": 310,
+            "y": 839,
+            "width": 460,
+            "height": 21,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Implementasi Algoritma Prim",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Semibold",
+              "fontSize": 14,
+              "lineHeight": "135%",
+              "fill": "#252833",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n113",
+          "params": {
+            "type": "text",
+            "name": "Desain & Analisis Algoritma",
+            "x": 310,
+            "y": 862,
+            "width": 460,
+            "height": 16.5,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Desain & Analisis Algoritma",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 11,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n114",
+          "params": {
+            "type": "rectangle",
+            "name": "Belum mulai",
+            "x": 888,
+            "y": 845,
+            "width": 106,
+            "height": 25,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#F3F2EE",
+              "cornerRadius": 5
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n115",
+          "params": {
+            "type": "text",
+            "name": "Belum mulai",
+            "x": 897,
+            "y": 848,
+            "width": 94,
+            "height": 18,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Belum mulai",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 12,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n116",
+          "params": {
+            "type": "rectangle",
+            "name": "Divider",
+            "x": 276,
+            "y": 888,
+            "width": 736,
+            "height": 1,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#E6E5E0",
+              "cornerRadius": 0
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n117",
+          "params": {
+            "type": "rectangle",
+            "name": "Mark task complete",
+            "x": 279,
+            "y": 904,
+            "width": 16,
+            "height": 16,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "none",
+              "cornerRadius": 4,
+              "stroke": "#B5B6BB",
+              "strokeWeight": 1
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n118",
+          "params": {
+            "type": "text",
+            "name": "Logika Fuzzy Mamdani",
+            "x": 310,
+            "y": 900,
+            "width": 460,
+            "height": 21,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Logika Fuzzy Mamdani",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Semibold",
+              "fontSize": 14,
+              "lineHeight": "135%",
+              "fill": "#252833",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n119",
+          "params": {
+            "type": "text",
+            "name": "Kecerdasan Buatan",
+            "x": 310,
+            "y": 923,
+            "width": 460,
+            "height": 16.5,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Kecerdasan Buatan",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 11,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n120",
+          "params": {
+            "type": "rectangle",
+            "name": "Proses",
+            "x": 904,
+            "y": 906,
+            "width": 89,
+            "height": 25,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#EEEDF8",
+              "cornerRadius": 5
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n121",
+          "params": {
+            "type": "text",
+            "name": "Proses",
+            "x": 913,
+            "y": 909,
+            "width": 77,
+            "height": 18,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Proses",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 12,
+              "lineHeight": "135%",
+              "fill": "#5351B5",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n122",
+          "params": {
+            "type": "rectangle",
+            "name": "Divider",
+            "x": 276,
+            "y": 949,
+            "width": 736,
+            "height": 1,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#E6E5E0",
+              "cornerRadius": 0
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n123",
+          "params": {
+            "type": "rectangle",
+            "name": "Semester summary",
+            "x": 1036,
+            "y": 728,
+            "width": 356,
+            "height": 233,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#F0EFEB",
+              "cornerRadius": 10
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n124",
+          "params": {
+            "type": "text",
+            "name": "Semester berjalan",
+            "x": 1058,
+            "y": 750,
+            "width": 300,
+            "height": 24,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Semester berjalan",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Semibold",
+              "fontSize": 16,
+              "lineHeight": "135%",
+              "fill": "#252833",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n125",
+          "params": {
+            "type": "text",
+            "name": "5",
+            "x": 1058,
+            "y": 787,
+            "width": 65,
+            "height": 60,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "5",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 40,
+              "lineHeight": "135%",
+              "fill": "#252833",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n126",
+          "params": {
+            "type": "text",
+            "name": "Semester",
+            "x": 1058,
+            "y": 845,
+            "width": 110,
+            "height": 18,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "Semester",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 12,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n127",
+          "params": {
+            "type": "text",
+            "name": "15",
+            "x": 1227,
+            "y": 787,
+            "width": 100,
+            "height": 60,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "15",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 40,
+              "lineHeight": "135%",
+              "fill": "#252833",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n128",
+          "params": {
+            "type": "text",
+            "name": "SKS diambil",
+            "x": 1227,
+            "y": 845,
+            "width": 130,
+            "height": 18,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "SKS diambil",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 12,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n129",
+          "params": {
+            "type": "rectangle",
+            "name": "Divider",
+            "x": 1058,
+            "y": 881,
+            "width": 312,
+            "height": 1,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "fill": "#DDDCD5",
+              "cornerRadius": 0
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n130",
+          "params": {
+            "type": "text",
+            "name": "5 mata kuliah",
+            "x": 1058,
+            "y": 904,
+            "width": 230,
+            "height": 19.5,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "characters": "5 mata kuliah",
+              "fontFamily": "Segoe UI",
+              "fontStyle": "Regular",
+              "fontSize": 13,
+              "lineHeight": "135%",
+              "fill": "#737580",
+              "textAutoResize": "height"
+            },
+            "select": false
+          }
+        },
+        {
+          "command": "node.create",
+          "as": "n131",
+          "params": {
+            "type": "vector",
+            "name": "arrow",
+            "x": 1350,
+            "y": 904,
+            "width": 17,
+            "height": 17,
+            "parent": {
+              "$ref": "screen"
+            },
+            "props": {
+              "path": "M3 10H17 M12 5L17 10L12 15",
+              "fill": "none",
+              "stroke": "#252833",
+              "strokeWeight": 1.5,
+              "strokeCap": "round",
+              "strokeJoin": "round"
+            },
+            "select": false
+          }
+        }
+      ]
+    }
+  }
+]

@@ -1,12 +1,22 @@
+import type { User } from 'firebase/auth';
+
 export type Priority = 'Tinggi' | 'Sedang' | 'Rendah';
 export type TaskStatus = 'Belum Mulai' | 'Proses' | 'Selesai';
+export type DayOfWeek =
+  | 'Senin'
+  | 'Selasa'
+  | 'Rabu'
+  | 'Kamis'
+  | 'Jumat'
+  | 'Sabtu'
+  | 'Minggu';
 
 export interface CourseSchedule {
   id: string;
-  day: string; // 'Senin', 'Selasa', etc.
-  timeStart: string; // '08:00'
-  timeEnd: string; // '09:40'
-  room: string; // 'Ruang 402', 'Lab Komputasi', etc.
+  day: string;
+  timeStart: string; // HH:MM
+  timeEnd: string;   // HH:MM
+  room: string;
 }
 
 export interface Course {
@@ -15,15 +25,15 @@ export interface Course {
   name: string;
   lecturer: string;
   room: string;
-  day: string; // 'Senin', 'Selasa', etc. (legacy single day fallback)
-  days?: string[]; // Array of days for multi-schedule support: ['Senin', 'Rabu'] (legacy multi-day fallback)
-  timeStart: string; // '08:00' (legacy fallback)
-  timeEnd: string; // '09:40' (legacy fallback)
-  color: string; // 'blue' | 'purple' | 'emerald' | 'amber' | 'rose' | 'indigo'
-  sks?: number; // sks, e.g. 2, 3, 4
-  semester?: number; // semester took, e.g. 1 - 8
-  grade?: string; // grade letter, e.g. 'A', 'B', etc.
-  schedules?: CourseSchedule[]; // Detailed schedules: support different day/time/room for 1 course
+  day: string;
+  days?: string[];
+  timeStart: string;
+  timeEnd: string;
+  color: string;
+  sks?: number;
+  semester?: number;
+  grade?: string;
+  schedules?: CourseSchedule[];
 }
 
 export interface Task {
@@ -36,4 +46,29 @@ export interface Task {
   status: TaskStatus;
 }
 
-export type ActiveTab = 'dashboard' | 'courses' | 'tasks' | 'calendar' | 'semester';
+export type ActiveTab = 'dashboard' | 'courses' | 'tasks' | 'calendar' | 'semester' | 'planner';
+
+export interface LocalGuestUser {
+  uid: string;
+  displayName: string;
+  email: string;
+  photoURL?: string | null;
+  isAnonymous: true;
+  isLocalGuest: true;
+}
+
+export type AppUser = User | LocalGuestUser;
+
+export function isLocalGuestUser(user: AppUser | null | undefined): user is LocalGuestUser {
+  return Boolean(user && 'isLocalGuest' in user && user.isLocalGuest === true);
+}
+
+export interface WorkspaceBackup {
+  version: number;
+  exportedAt: string;
+  currentSemester: number;
+  semesterGPAs: Record<number, number>;
+  semesterSks?: Record<number, number>;
+  courses: Course[];
+  tasks: Task[];
+}

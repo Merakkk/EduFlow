@@ -1,80 +1,115 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
+
     // Global safety net catches all undefined paths.
     match /{document=**} {
       allow read, write: if false;
     }
 
-    // Helper functions
+    function isOwner(workspaceId) {
+      return request.auth != null && request.auth.uid == workspaceId;
+    }
+
     function isValidId(id) {
-      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidDay(day) {
+      return day in ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+    }
+
+    function isValidColor(color) {
+      return color in ['indigo', 'blue', 'teal', 'emerald', 'amber', 'rose', 'purple'];
     }
 
     function incoming() {
       return request.resource.data;
     }
 
-    function existing() {
-      return resource.data;
-    }
-
-    // Workspace shape validation helper
+    // Workspace shape validation
     function isValidWorkspace(data) {
       return data.keys().hasAll(['currentSemester', 'semesterGPAs', 'simulationDate'])
-        && data.keys().size() <= 6
+        && data.keys().hasOnly([
+          'currentSemester',
+          'semesterGPAs',
+          'semesterSks',
+          'simulationDate',
+          'seeded',
+          'updatedAt'
+        ])
         && data.currentSemester is int
         && data.currentSemester >= 1
         && data.currentSemester <= 14
         && data.semesterGPAs is map
-        && data.simulationDate is string
-        && data.simulationDate.size() <= 20;
+        && (!('semesterSks' in data) || data.semesterSks is map)
+        && isValidDateString(data.simulationDate)
+        && (!('seeded' in data) || data.seeded is bool)
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 40));
     }
 
-    // Course shape validation helper
+    // Course shape validation
     function isValidCourse(data) {
       return data.keys().hasAll(['code', 'name', 'lecturer', 'room', 'day', 'timeStart', 'timeEnd', 'color'])
-        && data.code is string && data.code.size() <= 20
-        && data.name is string && data.name.size() <= 100
+        && data.keys().hasOnly([
+          'code', 'name', 'lecturer', 'room', 'day', 'days',
+          'timeStart', 'timeEnd', 'color', 'sks', 'semester',
+          'grade', 'schedules', 'updatedAt'
+        ])
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 20
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
         && data.lecturer is string && data.lecturer.size() <= 100
         && data.room is string && data.room.size() <= 100
-        && data.day is string && data.day.size() <= 20
-        && data.timeStart is string && data.timeStart.size() <= 10
-        && data.timeEnd is string && data.timeEnd.size() <= 10
-        && data.color is string && data.color.size() <= 20;
+        && isValidDay(data.day)
+        && data.timeStart is string && data.timeStart.matches('^\\d{2}:\\d{2}$')
+        && data.timeEnd is string && data.timeEnd.matches('^\\d{2}:\\d{2}$')
+        && isValidColor(data.color)
+        && (!('sks' in data) || (data.sks is int && data.sks >= 0 && data.sks <= 12))
+        && (!('semester' in data) || (data.semester is int && data.semester >= 1 && data.semester <= 14))
+        && (!('grade' in data) || (data.grade is string && data.grade.size() <= 10))
+        && (!('days' in data) || (data.days is list && data.days.size() <= 7))
+        && (!('schedules' in data) || (data.schedules is list && data.schedules.size() <= 14))
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 40));
     }
 
-    // Task shape validation helper
-    function isValidTask(data) {
+    // Task shape validation
+    function isValidTask(data, workspaceId) {
       return data.keys().hasAll(['courseId', 'title', 'description', 'deadline', 'priority', 'status'])
-        && data.courseId is string && data.courseId.size() <= 50
-        && data.title is string && data.title.size() <= 200
+        && data.keys().hasOnly([
+          'courseId', 'title', 'description', 'deadline', 'priority', 'status', 'updatedAt'
+        ])
+        && isValidId(data.courseId)
+        && exists(/databases/$(database)/documents/workspaces/$(workspaceId)/courses/$(data.courseId))
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
         && data.description is string && data.description.size() <= 1000
-        && data.deadline is string && data.deadline.size() <= 20
-        && data.priority is string && (data.priority == 'Tinggi' || data.priority == 'Sedang' || data.priority == 'Rendah')
-        && data.status is string && (data.status == 'Belum Mulai' || data.status == 'Proses' || data.status == 'Selesai');
+        && isValidDateString(data.deadline)
+        && data.priority in ['Tinggi', 'Sedang', 'Rendah']
+        && data.status in ['Belum Mulai', 'Proses', 'Selesai']
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 40));
     }
 
-    // Match rules
     match /workspaces/{workspaceId} {
-      allow get: if request.auth != null && request.auth.uid == workspaceId;
-      allow create: if request.auth != null && request.auth.uid == workspaceId && isValidWorkspace(incoming());
-      allow update: if request.auth != null && request.auth.uid == workspaceId && isValidWorkspace(incoming());
-      allow delete: if false; // prevent total deletion from client
+      allow get: if isOwner(workspaceId);
+      allow create: if isOwner(workspaceId) && isValidWorkspace(incoming());
+      allow update: if isOwner(workspaceId) && isValidWorkspace(incoming());
+      allow delete: if false;
 
       match /courses/{courseId} {
-        allow list, get: if request.auth != null && request.auth.uid == workspaceId;
-        allow create: if request.auth != null && request.auth.uid == workspaceId && isValidId(courseId) && isValidCourse(incoming());
-        allow update: if request.auth != null && request.auth.uid == workspaceId && isValidId(courseId) && isValidCourse(incoming());
-        allow delete: if request.auth != null && request.auth.uid == workspaceId && isValidId(courseId);
+        allow list, get: if isOwner(workspaceId);
+        allow create: if isOwner(workspaceId) && isValidId(courseId) && isValidCourse(incoming());
+        allow update: if isOwner(workspaceId) && isValidId(courseId) && isValidCourse(incoming());
+        allow delete: if isOwner(workspaceId) && isValidId(courseId);
       }
 
       match /tasks/{taskId} {
-        allow list, get: if request.auth != null && request.auth.uid == workspaceId;
-        allow create: if request.auth != null && request.auth.uid == workspaceId && isValidId(taskId) && isValidTask(incoming());
-        allow update: if request.auth != null && request.auth.uid == workspaceId && isValidId(taskId) && isValidTask(incoming());
-        allow delete: if request.auth != null && request.auth.uid == workspaceId && isValidId(taskId);
+        allow list, get: if isOwner(workspaceId);
+        allow create: if isOwner(workspaceId) && isValidId(taskId) && isValidTask(incoming(), workspaceId);
+        allow update: if isOwner(workspaceId) && isValidId(taskId) && isValidTask(incoming(), workspaceId);
+        allow delete: if isOwner(workspaceId) && isValidId(taskId);
       }
     }
   }

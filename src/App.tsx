@@ -1,227 +1,239 @@
-import React, { useState, useEffect } from 'react';
-import { Course, Task, ActiveTab } from './types';
-import { INITIAL_COURSES, INITIAL_TASKS } from './data/initialData';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  BookOpen,
+  Calendar,
+  ChevronRight,
+  ClipboardList,
+  Layers,
+  LayoutGrid,
+  LogOut,
+  Settings,
+  SlidersHorizontal,
+  Upload,
+  X,
+} from 'lucide-react';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  onSnapshot,
+  setDoc,
+  updateDoc,
+} from 'firebase/firestore';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
+import {
+  isLocalGuestUser,
+  type ActiveTab,
+  type AppUser,
+  type Course,
+  type LocalGuestUser,
+  type Task,
+  type WorkspaceBackup,
+} from './types';
+import {
+  INITIAL_SEMESTER_GPAS,
+  INITIAL_SEMESTER_SKS,
+  createInitialCourses,
+  createInitialTasks,
+} from './data/initialData';
+import { calculateAcademicOverview } from './utils/academic';
+import { getTodayDateString } from './utils/dateHelpers';
+import { auth, db, handleFirestoreError, isFirebaseConfigured, OperationType } from './firebase';
+import BrandMark from './components/BrandMark';
 import Header from './components/Header';
+import Login from './components/Login';
 import Dashboard from './components/Dashboard';
 import MataKuliah from './components/MataKuliah';
 import Tugas from './components/Tugas';
 import Kalender from './components/Kalender';
 import Semester from './components/Semester';
-import { 
-  doc, 
-  collection, 
-  onSnapshot, 
-  setDoc, 
-  updateDoc, 
-  deleteDoc, 
-  getDoc,
-} from 'firebase/firestore';
-import { db, OperationType, handleFirestoreError, auth } from './firebase';
-import { onAuthStateChanged, signOut, User } from 'firebase/auth';
-import Login from './components/Login';
+import SusunJadwal from './components/SusunJadwal';
+import SettingsModal from './components/SettingsModal';
 
-import { 
-  LayoutDashboard, 
-  BookOpen, 
-  ClipboardList, 
-  Calendar, 
-  Settings,
-  Info,
-  RotateCcw,
-  Layers,
-  LogOut,
-  User as UserIcon
-} from 'lucide-react';
+const STORAGE_KEYS = {
+  courses: 'rancang_belajar_courses',
+  tasks: 'rancang_belajar_tasks',
+  semesterGPAs: 'rancang_belajar_semester_gpas',
+  semesterSks: 'rancang_belajar_semester_sks',
+  currentSemester: 'rancang_belajar_current_semester',
+  simulationDate: 'rancang_belajar_simulation_date',
+  darkMode: 'rancang_belajar_dark_mode',
+  localGuest: 'eduflow_local_guest',
+} as const;
+
+function readStorageJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
 
 export default function App() {
-  // Navigation tabs
-  const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
-  
-  // Helper to get real local date in YYYY-MM-DD
-  const getTodayDateString = () => {
-    const d = new Date();
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
+  const urlParams = useMemo(() => {
+    if (typeof window === 'undefined') return new URLSearchParams();
+    return new URLSearchParams(window.location.search);
+  }, []);
 
-  // Date state simulation (initial based on real local date)
-  const [simulationDate, setSimulationDate] = useState<string>(() => {
-    return getTodayDateString();
-  });
-
-  // GPA / IPK dynamic state
-  const [semesterGPAs, setSemesterGPAs] = useState<Record<number, number>>(() => {
-    try {
-      const saved = localStorage.getItem('rancang_belajar_semester_gpas');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed && typeof parsed === 'object') return parsed;
-      }
-    } catch (e) {
-      console.warn("localStorage fallback semesterGPAs corrupted", e);
+  const [activeTab, setActiveTab] = useState<ActiveTab>(() => {
+    const tabParam = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tab') : null;
+    if (
+      tabParam === 'dashboard' ||
+      tabParam === 'courses' ||
+      tabParam === 'tasks' ||
+      tabParam === 'calendar' ||
+      tabParam === 'semester' ||
+      tabParam === 'planner'
+    ) {
+      return tabParam;
     }
-    return { 1: 3.75, 2: 3.80, 3: 3.85, 4: 3.90, 5: 3.82 };
+    return 'dashboard';
   });
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [showResetConfirm, setShowResetConfirm] = useState(false);
 
+  const [simulationDate, setSimulationDate] = useState<string>(() => getTodayDateString());
   const [currentSemester, setCurrentSemester] = useState<number>(() => {
-    try {
-      const saved = localStorage.getItem('rancang_belajar_current_semester');
-      if (saved) {
-        const parsed = parseInt(saved, 10);
-        if (!isNaN(parsed) && parsed >= 1) return parsed;
-      }
-    } catch (e) {
-      console.warn("localStorage fallback currentSemester corrupted", e);
-    }
-    return 5;
+    const saved = Number(localStorage.getItem(STORAGE_KEYS.currentSemester));
+    return Number.isInteger(saved) && saved >= 1 && saved <= 14 ? saved : 5;
   });
+  const [semesterGPAs, setSemesterGPAs] = useState<Record<number, number>>(() =>
+    readStorageJson(STORAGE_KEYS.semesterGPAs, INITIAL_SEMESTER_GPAS),
+  );
+  const [semesterSks, setSemesterSks] = useState<Record<number, number>>(() =>
+    readStorageJson(STORAGE_KEYS.semesterSks, INITIAL_SEMESTER_SKS),
+  );
+  const [courses, setCourses] = useState<Course[]>(() =>
+    readStorageJson(STORAGE_KEYS.courses, createInitialCourses()),
+  );
+  const [tasks, setTasks] = useState<Task[]>(() =>
+    readStorageJson(STORAGE_KEYS.tasks, createInitialTasks()),
+  );
 
-  // Load state from localStorage with fallback to initial data
-  const [courses, setCourses] = useState<Course[]>(() => {
-    try {
-      const saved = localStorage.getItem('rancang_belajar_courses');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch (e) {
-      console.warn("localStorage fallback key corrupted", e);
-    }
-    return INITIAL_COURSES;
-  });
+  // Cross-tab quick action triggers
+  const [importQuickTask, setImportQuickTask] = useState(false);
+  const [importQuickCourse, setImportQuickCourse] = useState(false);
+  const [importScreenshotTrigger, setImportScreenshotTrigger] = useState(false);
 
-  const [tasks, setTasks] = useState<Task[]>(() => {
-    try {
-      const saved = localStorage.getItem('rancang_belajar_tasks');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch (e) {
-      console.warn("localStorage fallback tasks corrupted", e);
-    }
-    return INITIAL_TASKS;
-  });
-
-  // Short-circuit toggles to open Add Modal dynamically in from other tabs
-  const [importQuickTask, setImportQuickTask] = useState<boolean>(false);
-  const [importQuickCourse, setImportQuickCourse] = useState<boolean>(false);
-  const [showResetConfirm, setShowResetConfirm] = useState<boolean>(false);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [loading, setLoading] = useState(true);
   const [syncError, setSyncError] = useState<string | null>(null);
-  const [isCloudSynced, setIsCloudSynced] = useState<boolean>(false);
+  const [isCloudSynced, setIsCloudSynced] = useState(false);
 
-  // User Authentication State
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [authLoading, setAuthLoading] = useState<boolean>(true);
+  const [currentUser, setCurrentUser] = useState<AppUser | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
 
-  // Dark Mode State with localStorage persistence
   const [darkMode, setDarkMode] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      const themeParam = new URLSearchParams(window.location.search).get('theme');
+      if (themeParam === 'dark') return true;
+      if (themeParam === 'light') return false;
+    }
     try {
-      const saved = localStorage.getItem('rancang_belajar_dark_mode');
-      return saved === 'true';
-    } catch (_) {
+      return localStorage.getItem(STORAGE_KEYS.darkMode) === 'true';
+    } catch {
       return false;
     }
   });
 
   useEffect(() => {
-    if (darkMode) {
-      document.documentElement.classList.add('dark');
-      document.body.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-      document.body.classList.remove('dark');
+    document.documentElement.classList.toggle('dark', darkMode);
+    try {
+      localStorage.setItem(STORAGE_KEYS.darkMode, String(darkMode));
+    } catch {
+      // ignore storage quota errors
     }
-    localStorage.setItem('rancang_belajar_dark_mode', String(darkMode));
   }, [darkMode]);
 
-  // Workspace owner dynamic ID key
-  const workspaceId = currentUser?.uid || 'default';
-
-  // Listen for user authentication state changes
+  // Auth listener
   useEffect(() => {
+    const loadSavedGuest = () => {
+      const savedGuest = readStorageJson<LocalGuestUser | null>(STORAGE_KEYS.localGuest, null);
+      if (savedGuest) {
+        setCurrentUser(savedGuest);
+      } else if (urlParams.get('demo') === '1') {
+        setCurrentUser({
+          uid: 'guest_local_uid',
+          displayName: 'Mahasiswa',
+          email: 'Mode lokal',
+          isAnonymous: true,
+          isLocalGuest: true,
+        });
+      } else {
+        setCurrentUser(null);
+      }
+      setAuthLoading(false);
+    };
+
+    if (!auth || !isFirebaseConfigured) {
+      loadSavedGuest();
+      return;
+    }
+
     const unsubscribe = onAuthStateChanged(auth, (usr) => {
       if (usr) {
         setCurrentUser(usr);
+        setAuthLoading(false);
       } else {
-        const savedGuest = localStorage.getItem('eduflow_local_guest');
-        if (savedGuest) {
-          try {
-            setCurrentUser(JSON.parse(savedGuest));
-          } catch (_) {
-            setCurrentUser(null);
-          }
-        } else {
-          setCurrentUser(null);
-        }
+        loadSavedGuest();
       }
-      setAuthLoading(false);
     });
     return () => unsubscribe();
-  }, []);
+  }, [urlParams]);
 
-  // Check if current user is an offline local guest
-  const isLocalGuest = currentUser?.isLocalGuest === true;
+  const isLocalGuest = isLocalGuestUser(currentUser);
+  const workspaceId = currentUser?.uid ?? 'default';
 
-  // Firestore real-time synchronization hook
+  // Data sync (Local or Firestore)
   useEffect(() => {
     if (authLoading) return;
-    
+
     if (!currentUser) {
-      setCourses([]);
-      setTasks([]);
       setLoading(false);
       setIsCloudSynced(false);
       return;
     }
 
-    if (currentUser.isLocalGuest) {
-      // Local offline guest mode! Boot data from localstorage / mock initial data
-      try {
-        const localCourses = localStorage.getItem('rancang_belajar_courses');
-        if (localCourses) {
-          setCourses(JSON.parse(localCourses));
-        } else {
-          setCourses(INITIAL_COURSES);
-          localStorage.setItem('rancang_belajar_courses', JSON.stringify(INITIAL_COURSES));
+    if (isLocalGuest || !db) {
+      const today = getTodayDateString();
+      const storedCourses = readStorageJson<Course[] | null>(STORAGE_KEYS.courses, null);
+      const storedTasks = readStorageJson<Task[] | null>(STORAGE_KEYS.tasks, null);
+
+      if (storedCourses && Array.isArray(storedCourses)) {
+        setCourses(storedCourses);
+      } else {
+        const seededCourses = createInitialCourses(today);
+        setCourses(seededCourses);
+        try {
+          localStorage.setItem(STORAGE_KEYS.courses, JSON.stringify(seededCourses));
+        } catch {
+          // ignore
         }
-      } catch (_) {
-        setCourses(INITIAL_COURSES);
       }
 
-      try {
-        const localTasks = localStorage.getItem('rancang_belajar_tasks');
-        if (localTasks) {
-          setTasks(JSON.parse(localTasks));
-        } else {
-          setTasks(INITIAL_TASKS);
-          localStorage.setItem('rancang_belajar_tasks', JSON.stringify(INITIAL_TASKS));
+      if (storedTasks && Array.isArray(storedTasks)) {
+        setTasks(storedTasks);
+      } else {
+        const seededTasks = createInitialTasks(today);
+        setTasks(seededTasks);
+        try {
+          localStorage.setItem(STORAGE_KEYS.tasks, JSON.stringify(seededTasks));
+        } catch {
+          // ignore
         }
-      } catch (_) {
-        setTasks(INITIAL_TASKS);
       }
 
-      try {
-        const savedGPAs = localStorage.getItem('rancang_belajar_semester_gpas');
-        if (savedGPAs) setSemesterGPAs(JSON.parse(savedGPAs));
-      } catch (_) {}
+      setSemesterGPAs(readStorageJson(STORAGE_KEYS.semesterGPAs, INITIAL_SEMESTER_GPAS));
+      setSemesterSks(readStorageJson(STORAGE_KEYS.semesterSks, INITIAL_SEMESTER_SKS));
 
-      try {
-        const savedSem = localStorage.getItem('rancang_belajar_current_semester');
-        if (savedSem) setCurrentSemester(parseInt(savedSem, 10));
-      } catch (_) {}
+      const savedSem = Number(localStorage.getItem(STORAGE_KEYS.currentSemester));
+      if (Number.isInteger(savedSem) && savedSem >= 1) setCurrentSemester(savedSem);
 
-      try {
-        const savedSimDate = localStorage.getItem('rancang_belajar_simulation_date');
-        if (savedSimDate) {
-          setSimulationDate(savedSimDate);
-        } else {
-          setSimulationDate(getTodayDateString());
-        }
-      } catch (_) {}
+      const savedDate = localStorage.getItem(STORAGE_KEYS.simulationDate);
+      setSimulationDate(savedDate || today);
 
       setLoading(false);
       setIsCloudSynced(false);
@@ -241,133 +253,136 @@ export default function App() {
         const wsSnap = await getDoc(workspaceRef);
 
         if (!wsSnap.exists()) {
-          // No workspace exists in Firestore. Seed default data once for this user.
+          const today = getTodayDateString();
+          const initialCourses = createInitialCourses(today);
+          const initialTasks = createInitialTasks(today);
+
           await setDoc(workspaceRef, {
             currentSemester: 5,
-            semesterGPAs: { 1: 3.75, 2: 3.80, 3: 3.85, 4: 3.90, 5: 3.82 },
-            simulationDate: getTodayDateString(),
+            semesterGPAs: INITIAL_SEMESTER_GPAS,
+            semesterSks: INITIAL_SEMESTER_SKS,
+            simulationDate: today,
             seeded: true,
-            updatedAt: new Date().toISOString()
+            updatedAt: new Date().toISOString(),
           });
 
-          // Seed courses
-          for (const course of INITIAL_COURSES) {
+          for (const course of initialCourses) {
             await setDoc(doc(db, 'workspaces', uid, 'courses', course.id), {
               code: course.code,
               name: course.name,
-              lecturer: course.lecturer || '',
-              room: course.room || '',
+              lecturer: course.lecturer,
+              room: course.room,
               day: course.day,
+              days: course.days ?? [course.day],
               timeStart: course.timeStart,
               timeEnd: course.timeEnd,
               color: course.color,
-              sks: course.sks || 0,
-              semester: course.semester || 1,
-              grade: course.grade || '',
-              days: course.days || [course.day],
-              schedules: course.schedules || [],
-              updatedAt: new Date().toISOString()
+              sks: course.sks ?? 3,
+              semester: course.semester ?? 5,
+              grade: course.grade ?? '-',
+              schedules: course.schedules ?? [],
+              updatedAt: new Date().toISOString(),
             });
           }
 
-          // Seed tasks
-          for (const t of INITIAL_TASKS) {
-            await setDoc(doc(db, 'workspaces', uid, 'tasks', t.id), {
-              courseId: t.courseId,
-              title: t.title,
-              description: t.description || '',
-              deadline: t.deadline,
-              priority: t.priority,
-              status: t.status,
-              updatedAt: new Date().toISOString()
+          for (const task of initialTasks) {
+            await setDoc(doc(db, 'workspaces', uid, 'tasks', task.id), {
+              courseId: task.courseId,
+              title: task.title,
+              description: task.description,
+              deadline: task.deadline,
+              priority: task.priority,
+              status: task.status,
+              updatedAt: new Date().toISOString(),
             });
           }
         }
 
-        // Live Workspace document listener
-        unsubWorkspace = onSnapshot(workspaceRef, (docSnap) => {
-          if (docSnap.exists()) {
-            const data = docSnap.data();
-            if (data.currentSemester !== undefined) setCurrentSemester(data.currentSemester);
-            if (data.semesterGPAs !== undefined) setSemesterGPAs(data.semesterGPAs);
-            if (data.simulationDate !== undefined) setSimulationDate(data.simulationDate);
-          }
-          setLoading(false);
-          setIsCloudSynced(true);
-          setSyncError(null);
-        }, (err) => {
-          setSyncError(`Workspace sync failed: ${err.message}`);
-          handleFirestoreError(err, OperationType.GET, `workspaces/${uid}`);
-          setLoading(false);
-          setIsCloudSynced(false);
-        });
+        unsubWorkspace = onSnapshot(
+          workspaceRef,
+          (snap) => {
+            if (snap.exists()) {
+              const data = snap.data();
+              if (typeof data.currentSemester === 'number') setCurrentSemester(data.currentSemester);
+              if (data.semesterGPAs) setSemesterGPAs(data.semesterGPAs);
+              if (data.semesterSks) setSemesterSks(data.semesterSks);
+              if (typeof data.simulationDate === 'string') setSimulationDate(data.simulationDate);
+            }
+            setLoading(false);
+            setIsCloudSynced(true);
+            setSyncError(null);
+          },
+          (err) => {
+            setSyncError(err.message);
+            setIsCloudSynced(false);
+            setLoading(false);
+          },
+        );
 
-        // Live Courses collection listener
-        const coursesColRef = collection(db, 'workspaces', uid, 'courses');
-        unsubCourses = onSnapshot(coursesColRef, (colSnap) => {
-          const list: Course[] = [];
-          colSnap.forEach((docSnap) => {
-            const data = docSnap.data();
-            list.push({
-              id: docSnap.id,
-              code: data.code,
-              name: data.name,
-              lecturer: data.lecturer || '',
-              room: data.room || '',
-              day: data.day,
-              timeStart: data.timeStart,
-              timeEnd: data.timeEnd,
-              color: data.color,
-              sks: data.sks || 0,
-              semester: data.semester || 1,
-              grade: data.grade || '',
-              days: data.days || [data.day || 'Senin'],
-              schedules: data.schedules || []
+        unsubCourses = onSnapshot(
+          collection(db, 'workspaces', uid, 'courses'),
+          (snap) => {
+            const list: Course[] = snap.docs.map((d) => {
+              const data = d.data();
+              return {
+                id: d.id,
+                code: data.code,
+                name: data.name,
+                lecturer: data.lecturer || '',
+                room: data.room || '',
+                day: data.day || 'Senin',
+                days: data.days || [data.day || 'Senin'],
+                timeStart: data.timeStart || '08:00',
+                timeEnd: data.timeEnd || '09:40',
+                color: data.color || 'indigo',
+                sks: data.sks ?? 3,
+                semester: data.semester ?? 5,
+                grade: data.grade ?? '-',
+                schedules: data.schedules ?? [],
+              };
             });
-          });
-          setCourses(list);
-          setIsCloudSynced(true);
-          setSyncError(null);
-          try {
-            localStorage.setItem('rancang_belajar_courses', JSON.stringify(list));
-          } catch (_) {}
-        }, (err) => {
-          setSyncError(`Courses sync failed: ${err.message}`);
-          setIsCloudSynced(false);
-          handleFirestoreError(err, OperationType.LIST, `workspaces/${uid}/courses`);
-        });
+            setCourses(list);
+            try {
+              localStorage.setItem(STORAGE_KEYS.courses, JSON.stringify(list));
+            } catch {
+              // ignore
+            }
+          },
+          (err) => {
+            setSyncError(err.message);
+            setIsCloudSynced(false);
+          },
+        );
 
-        // Live Tasks collection listener
-        const tasksColRef = collection(db, 'workspaces', uid, 'tasks');
-        unsubTasks = onSnapshot(tasksColRef, (colSnap) => {
-          const list: Task[] = [];
-          colSnap.forEach((docSnap) => {
-            const data = docSnap.data();
-            list.push({
-              id: docSnap.id,
-              courseId: data.courseId,
-              title: data.title,
-              description: data.description || '',
-              deadline: data.deadline,
-              priority: data.priority,
-              status: data.status,
+        unsubTasks = onSnapshot(
+          collection(db, 'workspaces', uid, 'tasks'),
+          (snap) => {
+            const list: Task[] = snap.docs.map((d) => {
+              const data = d.data();
+              return {
+                id: d.id,
+                courseId: data.courseId,
+                title: data.title,
+                description: data.description || '',
+                deadline: data.deadline,
+                priority: data.priority,
+                status: data.status,
+              };
             });
-          });
-          setTasks(list);
-          setIsCloudSynced(true);
-          setSyncError(null);
-          try {
-            localStorage.setItem('rancang_belajar_tasks', JSON.stringify(list));
-          } catch (_) {}
-        }, (err) => {
-          setSyncError(`Tasks sync failed: ${err.message}`);
-          setIsCloudSynced(false);
-          handleFirestoreError(err, OperationType.LIST, `workspaces/${uid}/tasks`);
-        });
-
+            setTasks(list);
+            try {
+              localStorage.setItem(STORAGE_KEYS.tasks, JSON.stringify(list));
+            } catch {
+              // ignore
+            }
+          },
+          (err) => {
+            setSyncError(err.message);
+            setIsCloudSynced(false);
+          },
+        );
       } catch (err) {
-        console.error("Firestore setup error:", err);
-        setSyncError(`Database connection failed: ${err instanceof Error ? err.message : String(err)}`);
+        setSyncError(err instanceof Error ? err.message : 'Gagal terhubung ke cloud.');
         setIsCloudSynced(false);
         setLoading(false);
       }
@@ -376,90 +391,106 @@ export default function App() {
     setupFirestoreSync();
 
     return () => {
-      if (unsubWorkspace) unsubWorkspace();
-      if (unsubCourses) unsubCourses();
-      if (unsubTasks) unsubTasks();
+      unsubWorkspace?.();
+      unsubCourses?.();
+      unsubTasks?.();
     };
-  }, [currentUser, authLoading]);
+  }, [currentUser, authLoading, isLocalGuest]);
 
-  // Sync back state changes locally for instant page cache rendering
+  // Persist local metadata
   useEffect(() => {
     try {
-      localStorage.setItem('rancang_belajar_semester_gpas', JSON.stringify(semesterGPAs));
-    } catch (_) {}
-  }, [semesterGPAs]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('rancang_belajar_current_semester', currentSemester.toString());
-    } catch (_) {}
-  }, [currentSemester]);
-
-  // Firestore update helper functions
-  const handleSetSimulationDate = async (newVal: string) => {
-    if (isLocalGuest) {
-      setSimulationDate(newVal);
-      try {
-        localStorage.setItem('rancang_belajar_simulation_date', newVal);
-      } catch (_) {}
-      return;
+      localStorage.setItem(STORAGE_KEYS.semesterGPAs, JSON.stringify(semesterGPAs));
+      localStorage.setItem(STORAGE_KEYS.semesterSks, JSON.stringify(semesterSks));
+      localStorage.setItem(STORAGE_KEYS.currentSemester, String(currentSemester));
+    } catch {
+      // ignore
     }
+  }, [semesterGPAs, semesterSks, currentSemester]);
+
+  // Single Source of Truth for IPK & SKS across all screens
+  const academicOverview = useMemo(
+    () => calculateAcademicOverview(courses, semesterGPAs, semesterSks, currentSemester),
+    [courses, semesterGPAs, semesterSks, currentSemester],
+  );
+
+  const activeTasksCount = tasks.filter((t) => t.status !== 'Selesai').length;
+
+  // Mutation handlers
+  const handleSetSimulationDate = async (newVal: string) => {
+    setSimulationDate(newVal);
+    try {
+      localStorage.setItem(STORAGE_KEYS.simulationDate, newVal);
+    } catch {
+      // ignore
+    }
+    if (isLocalGuest || !db) return;
     try {
       await updateDoc(doc(db, 'workspaces', workspaceId), {
         simulationDate: newVal,
-        updatedAt: new Date().toISOString()
+        updatedAt: new Date().toISOString(),
       });
     } catch (e) {
       handleFirestoreError(e, OperationType.UPDATE, `workspaces/${workspaceId}`);
     }
   };
 
-  const handleSetCurrentSemester = async (newVal: number | ((prev: number) => number)) => {
-    const resolvedVal = typeof newVal === 'function' ? newVal(currentSemester) : newVal;
-    if (isLocalGuest) {
-      setCurrentSemester(resolvedVal);
-      try {
-        localStorage.setItem('rancang_belajar_current_semester', resolvedVal.toString());
-      } catch (_) {}
-      return;
-    }
+  const handleSetCurrentSemester = async (sem: number) => {
+    setCurrentSemester(sem);
+    if (isLocalGuest || !db) return;
     try {
       await updateDoc(doc(db, 'workspaces', workspaceId), {
-        currentSemester: resolvedVal,
-        updatedAt: new Date().toISOString()
+        currentSemester: sem,
+        updatedAt: new Date().toISOString(),
       });
     } catch (e) {
       handleFirestoreError(e, OperationType.UPDATE, `workspaces/${workspaceId}`);
     }
   };
 
-  const handleSetSemesterGPAs = async (newVal: Record<number, number> | ((prev: Record<number, number>) => Record<number, number>)) => {
-    const resolvedVal = typeof newVal === 'function' ? newVal(semesterGPAs) : newVal;
-    if (isLocalGuest) {
-      setSemesterGPAs(resolvedVal);
-      try {
-        localStorage.setItem('rancang_belajar_semester_gpas', JSON.stringify(resolvedVal));
-      } catch (_) {}
-      return;
-    }
+  const handleSetSemesterGPAs = async (
+    next: Record<number, number> | ((prev: Record<number, number>) => Record<number, number>),
+  ) => {
+    const resolved = typeof next === 'function' ? next(semesterGPAs) : next;
+    setSemesterGPAs(resolved);
+    if (isLocalGuest || !db) return;
     try {
       await updateDoc(doc(db, 'workspaces', workspaceId), {
-        semesterGPAs: resolvedVal,
-        updatedAt: new Date().toISOString()
+        semesterGPAs: resolved,
+        updatedAt: new Date().toISOString(),
       });
     } catch (e) {
       handleFirestoreError(e, OperationType.UPDATE, `workspaces/${workspaceId}`);
     }
   };
 
-  // Task CRUD Operations (backed by Firestore)
+  const handleSetSemesterSks = async (
+    next: Record<number, number> | ((prev: Record<number, number>) => Record<number, number>),
+  ) => {
+    const resolved = typeof next === 'function' ? next(semesterSks) : next;
+    setSemesterSks(resolved);
+    if (isLocalGuest || !db) return;
+    try {
+      await updateDoc(doc(db, 'workspaces', workspaceId), {
+        semesterSks: resolved,
+        updatedAt: new Date().toISOString(),
+      });
+    } catch (e) {
+      handleFirestoreError(e, OperationType.UPDATE, `workspaces/${workspaceId}`);
+    }
+  };
+
   const handleAddTask = async (newTask: Omit<Task, 'id'>) => {
-    const id = `task_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+    const id = `task_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const taskWithId: Task = { ...newTask, id };
-    if (isLocalGuest) {
-      setTasks(prev => {
+    if (isLocalGuest || !db) {
+      setTasks((prev) => {
         const next = [...prev, taskWithId];
-        try { localStorage.setItem('rancang_belajar_tasks', JSON.stringify(next)); } catch (_) {}
+        try {
+          localStorage.setItem(STORAGE_KEYS.tasks, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
         return next;
       });
       return;
@@ -467,7 +498,7 @@ export default function App() {
     try {
       await setDoc(doc(db, 'workspaces', workspaceId, 'tasks', id), {
         ...newTask,
-        updatedAt: new Date().toISOString()
+        updatedAt: new Date().toISOString(),
       });
     } catch (e) {
       handleFirestoreError(e, OperationType.CREATE, `workspaces/${workspaceId}/tasks`);
@@ -475,10 +506,14 @@ export default function App() {
   };
 
   const handleEditTask = async (id: string, updated: Partial<Task>) => {
-    if (isLocalGuest) {
-      setTasks(prev => {
-        const next = prev.map(t => t.id === id ? { ...t, ...updated } : t);
-        try { localStorage.setItem('rancang_belajar_tasks', JSON.stringify(next)); } catch (_) {}
+    if (isLocalGuest || !db) {
+      setTasks((prev) => {
+        const next = prev.map((t) => (t.id === id ? { ...t, ...updated } : t));
+        try {
+          localStorage.setItem(STORAGE_KEYS.tasks, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
         return next;
       });
       return;
@@ -486,7 +521,7 @@ export default function App() {
     try {
       await updateDoc(doc(db, 'workspaces', workspaceId, 'tasks', id), {
         ...updated,
-        updatedAt: new Date().toISOString()
+        updatedAt: new Date().toISOString(),
       });
     } catch (e) {
       handleFirestoreError(e, OperationType.UPDATE, `workspaces/${workspaceId}/tasks/${id}`);
@@ -494,10 +529,14 @@ export default function App() {
   };
 
   const handleDeleteTask = async (id: string) => {
-    if (isLocalGuest) {
-      setTasks(prev => {
-        const next = prev.filter(t => t.id !== id);
-        try { localStorage.setItem('rancang_belajar_tasks', JSON.stringify(next)); } catch (_) {}
+    if (isLocalGuest || !db) {
+      setTasks((prev) => {
+        const next = prev.filter((t) => t.id !== id);
+        try {
+          localStorage.setItem(STORAGE_KEYS.tasks, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
         return next;
       });
       return;
@@ -509,49 +548,41 @@ export default function App() {
     }
   };
 
-  const handleQuickToggleTaskStatus = async (id: string) => {
-    if (isLocalGuest) {
-      setTasks(prev => {
-        const next = prev.map(t => {
-          if (t.id === id) {
-            const nextStatus = t.status === 'Selesai' ? 'Belum Mulai' : 'Selesai';
-            return { ...t, status: nextStatus };
-          }
-          return t;
-        });
-        try { localStorage.setItem('rancang_belajar_tasks', JSON.stringify(next)); } catch (_) {}
-        return next;
-      });
-      return;
-    }
-    try {
-      const t = tasks.find(item => item.id === id);
-      if (t) {
-        const nextStatus = t.status === 'Selesai' ? 'Belum Mulai' : 'Selesai';
-        await updateDoc(doc(db, 'workspaces', workspaceId, 'tasks', id), {
-          status: nextStatus,
-          updatedAt: new Date().toISOString()
-        });
-      }
-    } catch (e) {
-      handleFirestoreError(e, OperationType.UPDATE, `workspaces/${workspaceId}/tasks/${id}`);
-    }
+  const handleQuickToggleTaskStatus = (id: string) => {
+    const target = tasks.find((t) => t.id === id);
+    if (!target) return;
+    handleEditTask(id, {
+      status: target.status === 'Selesai' ? 'Belum Mulai' : 'Selesai',
+    });
   };
 
-  // Course CRUD Operations (backed by Firestore)
   const handleAddCourse = async (newCourse: Omit<Course, 'id'>) => {
-    const existing = courses.find(c => c.code.trim().toUpperCase() === newCourse.code.trim().toUpperCase());
-    if (isLocalGuest) {
-      setCourses(prev => {
-        let next;
-        const reallyExisting = prev.find(c => c.code.trim().toUpperCase() === newCourse.code.trim().toUpperCase());
-        if (reallyExisting) {
-          next = prev.map(c => c.id === reallyExisting.id ? { ...c, ...newCourse } : c);
-        } else {
-          const id = `course_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-          next = [...prev, { ...newCourse, id }];
+    const existing = courses.find(
+      (c) =>
+        c.code.trim().toUpperCase() === newCourse.code.trim().toUpperCase() &&
+        (c.semester ?? currentSemester) === (newCourse.semester ?? currentSemester),
+    );
+    if (isLocalGuest || !db) {
+      setCourses((prev) => {
+        const match = prev.find(
+          (c) =>
+            c.code.trim().toUpperCase() === newCourse.code.trim().toUpperCase() &&
+            (c.semester ?? currentSemester) === (newCourse.semester ?? currentSemester),
+        );
+        const next = match
+          ? prev.map((c) => (c.id === match.id ? { ...c, ...newCourse } : c))
+          : [
+              ...prev,
+              {
+                ...newCourse,
+                id: `course_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+              },
+            ];
+        try {
+          localStorage.setItem(STORAGE_KEYS.courses, JSON.stringify(next));
+        } catch {
+          // ignore
         }
-        try { localStorage.setItem('rancang_belajar_courses', JSON.stringify(next)); } catch (_) {}
         return next;
       });
       return;
@@ -560,15 +591,14 @@ export default function App() {
       if (existing) {
         await updateDoc(doc(db, 'workspaces', workspaceId, 'courses', existing.id), {
           ...newCourse,
-          updatedAt: new Date().toISOString()
+          updatedAt: new Date().toISOString(),
         });
         return;
       }
-
-      const id = `course_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+      const id = `course_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
       await setDoc(doc(db, 'workspaces', workspaceId, 'courses', id), {
         ...newCourse,
-        updatedAt: new Date().toISOString()
+        updatedAt: new Date().toISOString(),
       });
     } catch (e) {
       handleFirestoreError(e, OperationType.CREATE, `workspaces/${workspaceId}/courses`);
@@ -576,10 +606,14 @@ export default function App() {
   };
 
   const handleEditCourse = async (id: string, updated: Partial<Course>) => {
-    if (isLocalGuest) {
-      setCourses(prev => {
-        const next = prev.map(c => c.id === id ? { ...c, ...updated } : c);
-        try { localStorage.setItem('rancang_belajar_courses', JSON.stringify(next)); } catch (_) {}
+    if (isLocalGuest || !db) {
+      setCourses((prev) => {
+        const next = prev.map((c) => (c.id === id ? { ...c, ...updated } : c));
+        try {
+          localStorage.setItem(STORAGE_KEYS.courses, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
         return next;
       });
       return;
@@ -587,7 +621,7 @@ export default function App() {
     try {
       await updateDoc(doc(db, 'workspaces', workspaceId, 'courses', id), {
         ...updated,
-        updatedAt: new Date().toISOString()
+        updatedAt: new Date().toISOString(),
       });
     } catch (e) {
       handleFirestoreError(e, OperationType.UPDATE, `workspaces/${workspaceId}/courses/${id}`);
@@ -595,23 +629,30 @@ export default function App() {
   };
 
   const handleDeleteCourse = async (id: string) => {
-    if (isLocalGuest) {
-      setCourses(prev => {
-        const next = prev.filter(c => c.id !== id);
-        try { localStorage.setItem('rancang_belajar_courses', JSON.stringify(next)); } catch (_) {}
+    if (isLocalGuest || !db) {
+      setCourses((prev) => {
+        const next = prev.filter((c) => c.id !== id);
+        try {
+          localStorage.setItem(STORAGE_KEYS.courses, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
         return next;
       });
-      setTasks(prev => {
-        const next = prev.filter(t => t.courseId !== id);
-        try { localStorage.setItem('rancang_belajar_tasks', JSON.stringify(next)); } catch (_) {}
+      setTasks((prev) => {
+        const next = prev.filter((t) => t.courseId !== id);
+        try {
+          localStorage.setItem(STORAGE_KEYS.tasks, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
         return next;
       });
       return;
     }
     try {
       await deleteDoc(doc(db, 'workspaces', workspaceId, 'courses', id));
-      // Clean up linked tasks
-      const linkedTasks = tasks.filter(t => t.courseId === id);
+      const linkedTasks = tasks.filter((t) => t.courseId === id);
       for (const t of linkedTasks) {
         await deleteDoc(doc(db, 'workspaces', workspaceId, 'tasks', t.id));
       }
@@ -620,485 +661,526 @@ export default function App() {
     }
   };
 
-  // Reset to sample initial state
-  const handleResetData = () => {
-    setShowResetConfirm(true);
+  const handleApplyPlannerCourses = async (
+    incoming: Omit<Course, 'id'>[],
+    mode: 'append' | 'replace',
+  ) => {
+    if (mode === 'replace') {
+      const toRemove = courses.filter((c) => (c.semester ?? currentSemester) === currentSemester);
+      for (const c of toRemove) {
+        await handleDeleteCourse(c.id);
+      }
+    }
+    for (const course of incoming) {
+      await handleAddCourse(course);
+    }
   };
 
-  // Navigation callbacks
-  const handleQuickAddTask = () => {
-    setActiveTab('tasks');
-    setImportQuickTask(true);
+  // Export & Import JSON backup
+  const handleExportBackup = () => {
+    const payload: WorkspaceBackup = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      currentSemester,
+      semesterGPAs,
+      semesterSks,
+      courses,
+      tasks,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `eduflow-cadangan-${getTodayDateString()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
-  const handleQuickAddCourse = () => {
-    setActiveTab('courses');
-    setImportQuickCourse(true);
+  const handleImportBackup = (backup: WorkspaceBackup) => {
+    setCourses(backup.courses);
+    setTasks(backup.tasks);
+    setCurrentSemester(backup.currentSemester);
+    if (backup.semesterGPAs) setSemesterGPAs(backup.semesterGPAs);
+    if (backup.semesterSks) setSemesterSks(backup.semesterSks);
+    try {
+      localStorage.setItem(STORAGE_KEYS.courses, JSON.stringify(backup.courses));
+      localStorage.setItem(STORAGE_KEYS.tasks, JSON.stringify(backup.tasks));
+    } catch {
+      // ignore
+    }
   };
 
-  // Active state indicators
-  const pendingTasksCount = tasks.filter(t => t.status !== 'Selesai').length;
+  const handleConfirmReset = async () => {
+    const today = getTodayDateString();
+    const freshCourses = createInitialCourses(today);
+    const freshTasks = createInitialTasks(today);
 
-  // GPA calculation up to currentSemester
-  const activeGPAs = Object.entries(semesterGPAs)
-    .filter(([semNum]) => parseInt(semNum, 10) <= currentSemester)
-    .map(([_, val]) => Number(val));
-  const cumulativeIPK = activeGPAs.length > 0
-    ? (activeGPAs.reduce((sum: number, g: number) => sum + g, 0) / activeGPAs.length).toFixed(2)
-    : "0.00";
+    setCourses(freshCourses);
+    setTasks(freshTasks);
+    setCurrentSemester(5);
+    setSemesterGPAs(INITIAL_SEMESTER_GPAS);
+    setSemesterSks(INITIAL_SEMESTER_SKS);
+    setSimulationDate(today);
+
+    try {
+      localStorage.setItem(STORAGE_KEYS.courses, JSON.stringify(freshCourses));
+      localStorage.setItem(STORAGE_KEYS.tasks, JSON.stringify(freshTasks));
+      localStorage.setItem(STORAGE_KEYS.simulationDate, today);
+    } catch {
+      // ignore
+    }
+
+    if (!isLocalGuest && db) {
+      try {
+        for (const c of courses) {
+          await deleteDoc(doc(db, 'workspaces', workspaceId, 'courses', c.id));
+        }
+        for (const t of tasks) {
+          await deleteDoc(doc(db, 'workspaces', workspaceId, 'tasks', t.id));
+        }
+        await setDoc(doc(db, 'workspaces', workspaceId), {
+          currentSemester: 5,
+          semesterGPAs: INITIAL_SEMESTER_GPAS,
+          semesterSks: INITIAL_SEMESTER_SKS,
+          simulationDate: today,
+          seeded: true,
+          updatedAt: new Date().toISOString(),
+        });
+        for (const c of freshCourses) {
+          await setDoc(doc(db, 'workspaces', workspaceId, 'courses', c.id), {
+            ...c,
+            updatedAt: new Date().toISOString(),
+          });
+        }
+        for (const t of freshTasks) {
+          await setDoc(doc(db, 'workspaces', workspaceId, 'tasks', t.id), {
+            ...t,
+            updatedAt: new Date().toISOString(),
+          });
+        }
+      } catch (err) {
+        console.error('Reset sync error:', err);
+      }
+    }
+    setShowResetConfirm(false);
+  };
+
+  const handleSignOut = async () => {
+    if (auth) {
+      try {
+        await signOut(auth);
+      } catch {
+        // ignore
+      }
+    }
+    try {
+      localStorage.removeItem(STORAGE_KEYS.localGuest);
+    } catch {
+      // ignore
+    }
+    setCurrentUser(null);
+    setMobileMenuOpen(false);
+  };
+
+  const handleLocalGuestLogin = () => {
+    const guest: LocalGuestUser = {
+      uid: 'guest_local_uid',
+      displayName: 'Mahasiswa',
+      email: 'Mode lokal',
+      isAnonymous: true,
+      isLocalGuest: true,
+    };
+    try {
+      localStorage.setItem(STORAGE_KEYS.localGuest, JSON.stringify(guest));
+    } catch {
+      // ignore
+    }
+    setCurrentUser(guest);
+  };
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-white dark:bg-slate-950 flex flex-col items-center justify-center space-y-4">
-        <div className="flex items-center gap-2">
-          <div className="w-3 h-3 bg-indigo-600 dark:bg-indigo-500 rounded-full animate-pulse" style={{ animationDelay: '0ms' }}></div>
-          <div className="w-3 h-3 bg-indigo-600 dark:bg-indigo-500 rounded-full animate-pulse" style={{ animationDelay: '150ms' }}></div>
-          <div className="w-3 h-3 bg-indigo-600 dark:bg-indigo-500 rounded-full animate-pulse" style={{ animationDelay: '300ms' }}></div>
-        </div>
-        <p className="text-xs font-bold text-slate-500 dark:text-slate-400 font-sans tracking-wide">Memverifikasi Gerbang Keamanan...</p>
+      <div className="min-h-screen bg-[var(--ef-ground)] flex items-center justify-center">
+        <p className="text-sm text-[var(--ef-muted)]">Memuat EduFlow...</p>
       </div>
     );
   }
 
   if (!currentUser) {
     return (
-      <Login 
+      <Login
         darkMode={darkMode}
-        onToggleDarkMode={() => setDarkMode(!darkMode)}
-        onLocalGuestLogin={() => {
-          const guestUser = {
-            uid: 'guest_local_uid',
-            displayName: 'Tamu EduFlow',
-            email: 'offline-mode@eduflow.local',
-            isAnonymous: true,
-            isLocalGuest: true
-          };
-          try {
-            localStorage.setItem('eduflow_local_guest', JSON.stringify(guestUser));
-          } catch (_) {}
-          setCurrentUser(guestUser as any);
-        }}
+        onToggleDarkMode={() => setDarkMode((d) => !d)}
+        onLocalGuestLogin={handleLocalGuestLogin}
       />
     );
   }
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-white dark:bg-slate-950 flex flex-col items-center justify-center space-y-4">
-        <div className="flex items-center gap-2">
-          <div className="w-3 h-3 bg-indigo-600 dark:bg-indigo-500 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
-          <div className="w-3 h-3 bg-indigo-600 dark:bg-indigo-500 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
-          <div className="w-3 h-3 bg-indigo-600 dark:bg-indigo-500 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
-        </div>
-        <p className="text-xs font-bold text-slate-500 dark:text-slate-400 font-sans tracking-wide">Menghubungkan dengan EduFlow Cloud Sync...</p>
+      <div className="min-h-screen bg-[var(--ef-ground)] flex items-center justify-center">
+        <p className="text-sm text-[var(--ef-muted)]">Menyiapkan data ruang belajar...</p>
       </div>
     );
   }
 
-  return (
-    <div className="min-h-screen bg-white dark:bg-slate-950 text-gray-800 dark:text-slate-100 font-sans flex flex-col md:flex-row overflow-hidden" id="rancang-belajar-main-pane">
-      
-      {/* Sidebar - Desktop */}
-      <nav className="hidden md:flex flex-col w-64 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 justify-between shrink-0 transition-colors" id="desktop-sidebar">
-        
-        {/* Top Part */}
-        <div className="p-6 space-y-6">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center">
-              <div className="w-4 h-4 bg-white rounded-sm rotate-45"></div>
-            </div>
-            <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100 font-display">EduFlow</h1>
-          </div>
+  const displayName =
+    currentUser.displayName || (currentUser.isAnonymous ? 'Mahasiswa' : 'Pengguna');
+  const displayInitial = displayName.trim().charAt(0).toUpperCase() || 'M';
 
-          {/* Menus List */}
-          <div className="space-y-1.5" id="desktop-menu-list">
-            <button
-              onClick={() => setActiveTab('dashboard')}
-              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                activeTab === 'dashboard'
-                  ? 'bg-indigo-50 dark:bg-indigo-950/45 text-indigo-700 dark:text-indigo-400 shadow-xs dark:shadow-none'
-                  : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-100'
-              }`}
-            >
-              <span className="flex items-center gap-3">
-                <LayoutDashboard className="h-4.5 w-4.5" /> Dashboard
-              </span>
-            </button>
+  const navItems: {
+    id: ActiveTab;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    badge?: number;
+  }[] = [
+    { id: 'dashboard', label: 'Ringkasan', icon: LayoutGrid },
+    { id: 'courses', label: 'Mata Kuliah', icon: BookOpen },
+    {
+      id: 'tasks',
+      label: 'Tugas',
+      icon: ClipboardList,
+      badge: activeTasksCount > 0 ? activeTasksCount : undefined,
+    },
+    { id: 'calendar', label: 'Kalender', icon: Calendar },
+    { id: 'semester', label: 'Semester dan Nilai', icon: Layers },
+  ];
 
-            <button
-              onClick={() => setActiveTab('courses')}
-              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                activeTab === 'courses'
-                  ? 'bg-indigo-50 dark:bg-indigo-950/45 text-indigo-700 dark:text-indigo-400 shadow-xs dark:shadow-none'
-                  : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-100'
-              }`}
-            >
-              <span className="flex items-center gap-3">
-                <BookOpen className="h-4.5 w-4.5" /> Mata Kuliah
-              </span>
-              <span className={`h-5 px-1.5 rounded-full text-[9px] font-extrabold flex items-center justify-center border ${
-                activeTab === 'courses' 
-                  ? 'bg-indigo-105 dark:bg-indigo-900 text-indigo-805 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800' 
-                  : 'bg-gray-100 dark:bg-slate-800 border-gray-200 dark:border-slate-700 text-gray-600 dark:text-slate-300'
-              }`}>
-                {courses.length}
-              </span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('tasks')}
-              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                activeTab === 'tasks'
-                  ? 'bg-indigo-50 dark:bg-indigo-950/45 text-indigo-700 dark:text-indigo-400 shadow-xs dark:shadow-none'
-                  : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-100'
-              }`}
-            >
-              <span className="flex items-center gap-3">
-                <ClipboardList className="h-4.5 w-4.5" /> Daftar Tugas
-              </span>
-              {pendingTasksCount > 0 && (
-                <span className={`h-5 px-2 rounded-full text-[9px] font-extrabold flex items-center justify-center border ${
-                  activeTab === 'tasks' ? 'bg-rose-500 text-white border-rose-450' : 'bg-rose-50 dark:bg-rose-950/40 text-rose-750 dark:text-rose-400 border-rose-100 dark:border-rose-900/30'
-                }`}>
-                  {pendingTasksCount}
-                </span>
-              )}
-            </button>
-
-            <button
-              onClick={() => setActiveTab('calendar')}
-              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                activeTab === 'calendar'
-                  ? 'bg-indigo-50 dark:bg-indigo-950/45 text-indigo-700 dark:text-indigo-400 shadow-xs dark:shadow-none'
-                  : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-100'
-              }`}
-            >
-              <span className="flex items-center gap-3">
-                <Calendar className="h-4.5 w-4.5" /> Kalender
-              </span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('semester')}
-              className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                activeTab === 'semester'
-                  ? 'bg-indigo-50 dark:bg-indigo-950/45 text-indigo-700 dark:text-indigo-400 shadow-xs dark:shadow-none'
-                  : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-100'
-              }`}
-            >
-              <span className="flex items-center gap-3">
-                <Layers className="h-4.5 w-4.5" /> Semester
-              </span>
-            </button>
-          </div>
-        </div>
-
-        {/* Bottom Part */}
-        <div className="p-4 border-t border-slate-150 dark:border-slate-800 space-y-3">
-          {currentUser && (
-            <div className="bg-slate-50 dark:bg-slate-950 border border-slate-150 dark:border-slate-850 rounded-xl p-3 flex flex-col gap-2">
-              <div className="flex items-center gap-2.5">
-                <div className="h-8 w-8 rounded-full bg-indigo-100 dark:bg-indigo-950 flex items-center justify-center border border-indigo-200 dark:border-indigo-850 text-indigo-750 dark:text-indigo-300 font-bold text-xs shrink-0 whitespace-nowrap overflow-hidden">
-                  {currentUser.photoURL ? (
-                    <img src={currentUser.photoURL} alt="Profile" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
-                  ) : (
-                    <UserIcon className="h-4 w-4" />
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <div className="text-[11px] font-black text-slate-800 dark:text-slate-205 leading-tight truncate">
-                    {currentUser.displayName || (currentUser.isAnonymous ? 'Tamu Rancang' : 'Mahasiswa')}
-                  </div>
-                  <div className="text-[9px] font-semibold text-slate-400 dark:text-slate-500 truncate leading-none mt-0.5">
-                    {currentUser.email || 'Mode Demo Offline'}
-                  </div>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={async () => {
-                  try { await signOut(auth); } catch (_) {}
-                  localStorage.removeItem('eduflow_local_guest');
-                  window.location.reload();
-                }}
-                className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-lg border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/20 hover:bg-rose-100 dark:hover:bg-rose-950/40 hover:border-rose-300 dark:hover:border-rose-905 transition text-[10px] font-extrabold text-rose-700 dark:text-rose-400 cursor-pointer shadow-3xs"
-              >
-                <LogOut className="h-3 w-3" /> Log Out / Keluar
-              </button>
-            </div>
-          )}
-
-          <button
-            onClick={handleResetData}
-            className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-red-50 dark:hover:bg-rose-950/20 hover:text-red-650 dark:hover:text-red-400 hover:border-red-200 dark:hover:border-red-900 transition text-[11px] font-bold text-slate-600 dark:text-slate-400 shadow-xs cursor-pointer"
-            id="btn-reset-data"
-          >
-            <RotateCcw className="h-3.5 w-3.5 text-slate-450 dark:text-slate-500" /> Atur Ulang Data
-          </button>
-        </div>
-      </nav>
-
-      {/* Main Container including Header and Screens */}
-      <div className="flex-1 flex flex-col min-w-0" id="main-screens-canvas">
-        
-        {/* Unified Application Header layout */}
-        <Header 
-          courses={courses}
-          tasks={tasks}
-          todayStr={simulationDate}
-          onQuickToggleTaskStatus={handleQuickToggleTaskStatus}
-          onSetSimulationDate={handleSetSimulationDate}
-          isCloudSynced={isCloudSynced}
-          syncError={syncError}
-          currentUser={currentUser}
-          darkMode={darkMode}
-          onToggleDarkMode={() => setDarkMode(!darkMode)}
-        />
-
-        {/* Responsive Floating Simulation date for Mobile layouts */}
-        <div className="md:hidden bg-indigo-50/60 dark:bg-slate-900 border-b border-indigo-100 dark:border-slate-850 px-4 py-2.5 flex items-center justify-between text-xs text-slate-600 dark:text-slate-350 font-semibold" id="mobile-simulation-bar">
-          <span className="flex items-center gap-1 text-slate-700 dark:text-slate-300">
-            <Calendar className="h-4 w-4 text-indigo-600 dark:text-indigo-400" /> Tanggal Simulasi:
-          </span>
-          <input
-            type="date"
-            value={simulationDate}
-            onChange={(e) => handleSetSimulationDate(e.target.value)}
-            className="border bg-white dark:bg-slate-800 rounded px-2.5 py-1 border-indigo-200 dark:border-slate-700 text-indigo-800 dark:text-indigo-300 font-mono text-xs focus:outline-none focus:ring-1 focus:ring-indigo-500"
-          />
-        </div>
-
-        {/* View Screens content */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6" id="applet-viewport">
-          <div className="max-w-6xl mx-auto pb-16 md:pb-6">
-            {activeTab === 'dashboard' && (
-              <Dashboard 
-                courses={courses}
-                tasks={tasks}
-                todayStr={simulationDate}
-                currentSemester={currentSemester}
-                onNavigate={setActiveTab}
-                onAddTaskClick={handleQuickAddTask}
-                onAddCourseClick={handleQuickAddCourse}
-                onQuickToggleTaskStatus={handleQuickToggleTaskStatus}
-              />
-            )}
-
-            {activeTab === 'courses' && (
-              <MataKuliah 
-                courses={courses}
-                tasks={tasks}
-                onAddCourse={handleAddCourse}
-                onEditCourse={handleEditCourse}
-                onDeleteCourse={handleDeleteCourse}
-                currentSemester={currentSemester}
-              />
-            )}
-
-            {activeTab === 'tasks' && (
-              <Tugas 
-                courses={courses}
-                tasks={tasks}
-                todayStr={simulationDate}
-                onAddTask={handleAddTask}
-                onEditTask={handleEditTask}
-                onDeleteTask={handleDeleteTask}
-                onImportQuickTask={importQuickTask}
-                onToggleQuickTaskDone={() => setImportQuickTask(false)}
-              />
-            )}
-
-            {activeTab === 'calendar' && (
-              <Kalender 
-                courses={courses}
-                tasks={tasks}
-                todayStr={simulationDate}
-                onNavigateToTasks={() => setActiveTab('tasks')}
-                onQuickToggleTaskStatus={handleQuickToggleTaskStatus}
-                onDeleteTask={handleDeleteTask}
-              />
-            )}
-
-            {activeTab === 'semester' && (
-              <Semester
-                courses={courses}
-                onAddCourse={handleAddCourse}
-                onEditCourse={handleEditCourse}
-                onDeleteCourse={handleDeleteCourse}
-                currentSemester={currentSemester}
-                setCurrentSemester={handleSetCurrentSemester}
-                semesterGPAs={semesterGPAs}
-                setSemesterGPAs={handleSetSemesterGPAs}
-              />
-            )}
-          </div>
-        </main>
-
-        {/* Mobile Bottom Navigation Bar Footer */}
-        <div className="md:hidden fixed bottom-4 left-4 right-4 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200 dark:border-slate-800 flex items-center justify-around py-2 px-3 rounded-2xl shadow-lg ring-1 ring-black/5 dark:ring-white/5" id="mobile-nav">
-          <button
-            onClick={() => setActiveTab('dashboard')}
-            className={`flex flex-col items-center gap-0.5 text-[9.5px] font-bold transition-transform active:scale-95 ${
-              activeTab === 'dashboard' ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500 dark:text-slate-450'
-            }`}
-          >
-            <LayoutDashboard className="h-4.5 w-4.5" />
-            <span>Dashboard</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('courses')}
-            className={`flex flex-col items-center gap-0.5 text-[9.5px] font-bold relative transition-transform active:scale-95 ${
-              activeTab === 'courses' ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500 dark:text-slate-455'
-            }`}
-          >
-            <BookOpen className="h-4.5 w-4.5" />
-            <span>Kuliah</span>
-            <span className="absolute -top-1.5 -right-2 bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 h-4 w-4 rounded-full flex items-center justify-center text-[8px] font-black border border-indigo-200 dark:border-indigo-800">
-              {courses.length}
+  const renderSidebarContent = (onNavSelect?: () => void) => (
+    <div className="flex flex-col h-full justify-between px-3.5 py-5">
+      <div className="space-y-5">
+        {/* Brand */}
+        <div className="px-2 space-y-1">
+          <div className="flex items-center gap-2.5">
+            <BrandMark size={26} />
+            <span className="text-base font-semibold tracking-tight text-[var(--ef-text)]">
+              EduFlow
             </span>
-          </button>
+          </div>
+          <p className="text-xs text-[var(--ef-muted)]">Perencana akademik</p>
+        </div>
 
+        {/* Semester switcher */}
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('semester');
+            onNavSelect?.();
+          }}
+          className="w-full rounded-lg border border-[var(--ef-border)] bg-[var(--ef-surface)] hover:bg-[var(--ef-hover)] px-3 py-2.5 flex items-center justify-between text-left transition-colors cursor-pointer"
+        >
+          <div>
+            <p className="text-xs font-semibold text-[var(--ef-text)] num">
+              Semester {currentSemester}
+            </p>
+            <p className="text-xs text-[var(--ef-muted)] num">
+              {academicOverview.currentSemesterSks} SKS berjalan
+            </p>
+          </div>
+          <ChevronRight className="h-4 w-4 text-[var(--ef-muted)] shrink-0" />
+        </button>
+
+        {/* Primary nav */}
+        <nav aria-label="Navigasi utama" className="space-y-0.5">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setActiveTab(item.id);
+                  onNavSelect?.();
+                }}
+                aria-current={active ? 'page' : undefined}
+                className={`w-full h-9 px-2.5 rounded-lg text-sm flex items-center justify-between transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[var(--ef-active)] text-[var(--ef-text)] font-medium'
+                    : 'text-[var(--ef-muted)] hover:bg-[var(--ef-hover)] hover:text-[var(--ef-text)] font-normal'
+                }`}
+              >
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{item.label}</span>
+                </span>
+                {item.badge !== undefined && (
+                  <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-[var(--ef-surface)] border border-[var(--ef-border)] text-[var(--ef-text)] num">
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Utility: Schedule Planner & Import schedule */}
+        <div className="pt-3 border-t border-[var(--ef-border)] space-y-0.5">
+          <p className="px-2.5 pb-1 text-xs text-[var(--ef-faint)]">Alat belajar</p>
           <button
-            onClick={() => setActiveTab('tasks')}
-            className={`flex flex-col items-center gap-0.5 text-[9.5px] font-bold relative transition-transform active:scale-95 ${
-              activeTab === 'tasks' ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500 dark:text-slate-455'
+            type="button"
+            onClick={() => {
+              setActiveTab('planner');
+              onNavSelect?.();
+            }}
+            aria-current={activeTab === 'planner' ? 'page' : undefined}
+            className={`w-full h-9 px-2.5 rounded-lg text-sm flex items-center gap-2.5 transition-colors cursor-pointer ${
+              activeTab === 'planner'
+                ? 'bg-[var(--ef-active)] text-[var(--ef-text)] font-medium'
+                : 'text-[var(--ef-muted)] hover:bg-[var(--ef-hover)] hover:text-[var(--ef-text)] font-normal'
             }`}
           >
-            <ClipboardList className="h-4.5 w-4.5" />
-            <span>Tugas</span>
-            {pendingTasksCount > 0 && (
-              <span className="absolute -top-1 -right-2 bg-rose-500 text-white h-4 w-4 rounded-full flex items-center justify-center text-[8px] font-black">
-                {pendingTasksCount}
-              </span>
-            )}
+            <SlidersHorizontal className="h-4 w-4 shrink-0" />
+            <span>Susun Jadwal</span>
           </button>
-
           <button
-            onClick={() => setActiveTab('calendar')}
-            className={`flex flex-col items-center gap-0.5 text-[9.5px] font-bold transition-transform active:scale-95 ${
-              activeTab === 'calendar' ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500 dark:text-slate-455'
-            }`}
+            type="button"
+            onClick={() => {
+              setActiveTab('courses');
+              setImportScreenshotTrigger(true);
+              onNavSelect?.();
+            }}
+            className="w-full h-9 px-2.5 rounded-lg text-sm text-[var(--ef-muted)] hover:bg-[var(--ef-hover)] hover:text-[var(--ef-text)] flex items-center gap-2.5 transition-colors cursor-pointer"
           >
-            <Calendar className="h-4.5 w-4.5" />
-            <span>Kalender</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('semester')}
-            className={`flex flex-col items-center gap-0.5 text-[9.5px] font-bold transition-transform active:scale-95 ${
-              activeTab === 'semester' ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500 dark:text-slate-455'
-            }`}
-          >
-            <Layers className="h-4.5 w-4.5" />
-            <span>Semester</span>
+            <Upload className="h-4 w-4 shrink-0" />
+            <span>Impor jadwal</span>
           </button>
         </div>
       </div>
 
-      {showResetConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-          <div className="relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl border border-slate-100 space-y-4">
-            <div className="flex items-center gap-3 text-amber-600">
-              <div className="p-2 bg-amber-50 rounded-full animate-pulse">
-                <RotateCcw className="h-6 w-6" />
-              </div>
-              <h3 className="font-display font-bold text-slate-900 text-sm sm:text-base">Atur Ulang Data</h3>
+      {/* Bottom utilities & account */}
+      <div className="pt-4 border-t border-[var(--ef-border)] space-y-2">
+        <button
+          type="button"
+          onClick={() => {
+            setIsSettingsOpen(true);
+            onNavSelect?.();
+          }}
+          className="w-full h-9 px-2.5 rounded-lg text-sm text-[var(--ef-muted)] hover:bg-[var(--ef-hover)] hover:text-[var(--ef-text)] flex items-center gap-2.5 transition-colors cursor-pointer"
+        >
+          <Settings className="h-4 w-4 shrink-0" />
+          <span>Pengaturan</span>
+        </button>
+
+        <div className="flex items-center justify-between gap-2 px-2 py-1.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div
+              className="h-8 w-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0"
+              style={{
+                backgroundColor: 'var(--ef-accent-soft)',
+                color: 'var(--ef-accent-ink)',
+              }}
+            >
+              {displayInitial}
             </div>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Apakah Anda ingin memulihkan data bawaan? Semua mata kuliah dan tugas yang telah Anda buat sendiri akan dihapus permanen.
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-[var(--ef-text)] truncate">{displayName}</p>
+              <p className="text-xs text-[var(--ef-muted)] truncate">
+                {isLocalGuest ? 'Mode lokal' : currentUser.email || 'Akun cloud'}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleSignOut}
+            aria-label="Keluar"
+            title="Keluar"
+            className="h-8 w-8 rounded-md flex items-center justify-center text-[var(--ef-muted)] hover:text-[var(--ef-negative)] hover:bg-[var(--ef-negative-bg)] shrink-0 cursor-pointer"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div
+      className="min-h-screen bg-[var(--ef-ground)] text-[var(--ef-text)] flex"
+      id="rancang-belajar-main-pane"
+    >
+      {/* Desktop Sidebar */}
+      <aside
+        className="hidden md:block w-[228px] shrink-0 bg-[var(--ef-sidebar)] border-r border-[var(--ef-border)] sticky top-0 h-screen"
+        id="desktop-sidebar"
+      >
+        {renderSidebarContent()}
+      </aside>
+
+      {/* Mobile Navigation Drawer */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-50 md:hidden flex"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu navigasi"
+        >
+          <div
+            className="fixed inset-0 bg-black/45"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-hidden="true"
+          />
+          <div className="relative w-72 max-w-[85vw] bg-[var(--ef-sidebar)] h-full shadow-xl flex flex-col">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-label="Tutup menu"
+              className="absolute top-4 right-3 h-8 w-8 rounded-md flex items-center justify-center text-[var(--ef-muted)] hover:bg-[var(--ef-hover)] cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            {renderSidebarContent(() => setMobileMenuOpen(false))}
+          </div>
+        </div>
+      )}
+
+      {/* Main Content Area */}
+      <div className="flex-1 min-w-0 flex flex-col min-h-screen">
+        <Header
+          activeTab={activeTab}
+          courses={courses}
+          tasks={tasks}
+          todayStr={simulationDate}
+          onQuickToggleTaskStatus={handleQuickToggleTaskStatus}
+          onOpenMobileMenu={() => setMobileMenuOpen(true)}
+          isCloudSynced={isCloudSynced}
+          isLocalGuest={isLocalGuest}
+          syncError={syncError}
+          darkMode={darkMode}
+          onToggleDarkMode={() => setDarkMode((d) => !d)}
+        />
+
+        <main className="flex-1 w-full max-w-[1160px] mx-auto px-4 sm:px-8 lg:px-10 pt-4 pb-12">
+          {activeTab === 'dashboard' && (
+            <Dashboard
+              courses={courses}
+              tasks={tasks}
+              todayStr={simulationDate}
+              currentSemester={currentSemester}
+              academicOverview={academicOverview}
+              onNavigate={setActiveTab}
+              onAddTaskClick={() => {
+                setActiveTab('tasks');
+                setImportQuickTask(true);
+              }}
+              onQuickToggleTaskStatus={handleQuickToggleTaskStatus}
+            />
+          )}
+
+          {activeTab === 'courses' && (
+            <MataKuliah
+              courses={courses}
+              tasks={tasks}
+              onAddCourse={handleAddCourse}
+              onEditCourse={handleEditCourse}
+              onDeleteCourse={handleDeleteCourse}
+              currentSemester={currentSemester}
+              openAddTrigger={importQuickCourse}
+              onAddTriggerConsumed={() => setImportQuickCourse(false)}
+              openImportTrigger={importScreenshotTrigger}
+              onImportTriggerConsumed={() => setImportScreenshotTrigger(false)}
+            />
+          )}
+
+          {activeTab === 'tasks' && (
+            <Tugas
+              courses={courses}
+              tasks={tasks}
+              todayStr={simulationDate}
+              onAddTask={handleAddTask}
+              onEditTask={handleEditTask}
+              onDeleteTask={handleDeleteTask}
+              onImportQuickTask={importQuickTask}
+              onToggleQuickTaskDone={() => setImportQuickTask(false)}
+            />
+          )}
+
+          {activeTab === 'calendar' && (
+            <Kalender
+              courses={courses}
+              tasks={tasks}
+              todayStr={simulationDate}
+              currentSemester={currentSemester}
+              onAddTaskClick={() => {
+                setActiveTab('tasks');
+                setImportQuickTask(true);
+              }}
+              onNavigateToTasks={() => setActiveTab('tasks')}
+              onQuickToggleTaskStatus={handleQuickToggleTaskStatus}
+            />
+          )}
+
+          {activeTab === 'semester' && (
+            <Semester
+              courses={courses}
+              onAddCourse={handleAddCourse}
+              onEditCourse={handleEditCourse}
+              onDeleteCourse={handleDeleteCourse}
+              currentSemester={currentSemester}
+              setCurrentSemester={handleSetCurrentSemester}
+              semesterGPAs={semesterGPAs}
+              setSemesterGPAs={handleSetSemesterGPAs}
+              semesterSks={semesterSks}
+              setSemesterSks={handleSetSemesterSks}
+              academicOverview={academicOverview}
+            />
+          )}
+
+          {activeTab === 'planner' && (
+            <SusunJadwal
+              currentSemester={currentSemester}
+              onApplyCourses={handleApplyPlannerCourses}
+            />
+          )}
+        </main>
+      </div>
+
+      {/* Settings Modal */}
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        currentSemester={currentSemester}
+        onSetCurrentSemester={handleSetCurrentSemester}
+        simulationDate={simulationDate}
+        onSetSimulationDate={handleSetSimulationDate}
+        darkMode={darkMode}
+        onToggleDarkMode={() => setDarkMode((d) => !d)}
+        onExportBackup={handleExportBackup}
+        onImportBackup={handleImportBackup}
+        onRequestReset={() => setShowResetConfirm(true)}
+      />
+
+      {/* Reset Confirmation Modal */}
+      {showResetConfirm && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setShowResetConfirm(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-xl border border-[var(--ef-border)] bg-[var(--ef-surface)] p-6 space-y-4 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-base font-semibold text-[var(--ef-text)]">Atur ulang data contoh</h3>
+            <p className="text-sm text-[var(--ef-muted)] leading-relaxed">
+              Seluruh mata kuliah, tugas, dan nilai saat ini akan diganti dengan data contoh bawaan.
             </p>
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setShowResetConfirm(false)}
-                className="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
+                className="h-9 px-3.5 rounded-md border border-[var(--ef-control)] text-sm font-medium text-[var(--ef-text)] hover:bg-[var(--ef-hover)] cursor-pointer"
               >
                 Batal
               </button>
               <button
                 type="button"
-                onClick={async () => {
-                  setShowResetConfirm(false);
-                  setLoading(true);
-                  if (isLocalGuest) {
-                    setSemesterGPAs({ 1: 3.75, 2: 3.80, 3: 3.85, 4: 3.90, 5: 3.82 });
-                    setCurrentSemester(5);
-                    const todayStr = getTodayDateString();
-                    setSimulationDate(todayStr);
-                    setCourses(INITIAL_COURSES);
-                    setTasks(INITIAL_TASKS);
-                    try {
-                      localStorage.setItem('rancang_belajar_semester_gpas', JSON.stringify({ 1: 3.75, 2: 3.80, 3: 3.85, 4: 3.90, 5: 3.82 }));
-                      localStorage.setItem('rancang_belajar_current_semester', '5');
-                      localStorage.setItem('rancang_belajar_simulation_date', todayStr);
-                      localStorage.setItem('rancang_belajar_courses', JSON.stringify(INITIAL_COURSES));
-                      localStorage.setItem('rancang_belajar_tasks', JSON.stringify(INITIAL_TASKS));
-                    } catch (_) {}
-                    setActiveTab('dashboard');
-                    setLoading(false);
-                    return;
-                  }
-                  try {
-                    const workspaceRef = doc(db, 'workspaces', workspaceId);
-                    await setDoc(workspaceRef, {
-                      currentSemester: 5,
-                      semesterGPAs: { 1: 3.75, 2: 3.80, 3: 3.85, 4: 3.90, 5: 3.82 },
-                      simulationDate: getTodayDateString(),
-                      seeded: true,
-                      updatedAt: new Date().toISOString()
-                    });
-
-                    // Clear old entries from Firestore
-                    for (const c of courses) {
-                      await deleteDoc(doc(db, 'workspaces', workspaceId, 'courses', c.id));
-                    }
-                    for (const t of tasks) {
-                      await deleteDoc(doc(db, 'workspaces', workspaceId, 'tasks', t.id));
-                    }
-
-                    // Write initial seed to Firestore
-                    for (const course of INITIAL_COURSES) {
-                      await setDoc(doc(db, 'workspaces', workspaceId, 'courses', course.id), {
-                        code: course.code,
-                        name: course.name,
-                        lecturer: course.lecturer || '',
-                        room: course.room || '',
-                        day: course.day,
-                        timeStart: course.timeStart,
-                        timeEnd: course.timeEnd,
-                        color: course.color,
-                        sks: course.sks || 0,
-                        semester: course.semester || 1,
-                        grade: course.grade || '',
-                        days: course.days || [course.day],
-                        schedules: course.schedules || [],
-                        updatedAt: new Date().toISOString()
-                      });
-                    }
-
-                    for (const t of INITIAL_TASKS) {
-                      await setDoc(doc(db, 'workspaces', workspaceId, 'tasks', t.id), {
-                        courseId: t.courseId,
-                        title: t.title,
-                        description: t.description || '',
-                        deadline: t.deadline,
-                        priority: t.priority,
-                        status: t.status,
-                        updatedAt: new Date().toISOString()
-                      });
-                    }
-
-                    setActiveTab('dashboard');
-                  } catch (err) {
-                    console.error("Failed to reset Firestore data:", err);
-                  } finally {
-                    setLoading(false);
-                  }
-                }}
-                className="rounded-lg bg-amber-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-amber-700 transition cursor-pointer animate-in zoom-in-50 duration-75"
+                onClick={handleConfirmReset}
+                className="h-9 px-3.5 rounded-md bg-[var(--ef-negative)] text-white text-sm font-medium hover:opacity-90 cursor-pointer"
               >
-                Ya, Atur Ulang
+                Atur ulang
               </button>
             </div>
           </div>

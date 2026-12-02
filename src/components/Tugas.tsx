@@ -1,23 +1,12 @@
-import React, { useState } from 'react';
-import { Course, Task, Priority, TaskStatus } from '../types';
-import { COLOR_PRESETS } from '../data/initialData';
-import { formatIndonesianDate, getDeadlineAlert, getDayDifference } from '../utils/dateHelpers';
-import { 
-  ClipboardList, 
-  Plus, 
-  Search, 
-  Filter, 
-  Calendar, 
-  Clock, 
-  CheckCircle2, 
-  AlertTriangle, 
-  HelpCircle, 
-  Edit, 
-  Trash2, 
-  X, 
-  BookOpen, 
-  ChevronDown 
-} from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { AlertCircle, Check, Edit2, Plus, Search, Trash2, X } from 'lucide-react';
+import type { Course, Priority, Task, TaskStatus } from '../types';
+import {
+  formatIndonesianDate,
+  formatIndonesianDayMonth,
+  getDayDifference,
+  getDeadlineAlert,
+} from '../utils/dateHelpers';
 
 interface TugasProps {
   courses: Course[];
@@ -30,6 +19,8 @@ interface TugasProps {
   onToggleQuickTaskDone: () => void;
 }
 
+type StatusTab = 'all' | TaskStatus;
+
 export default function Tugas({
   courses,
   tasks,
@@ -38,44 +29,92 @@ export default function Tugas({
   onEditTask,
   onDeleteTask,
   onImportQuickTask,
-  onToggleQuickTaskDone
+  onToggleQuickTaskDone,
 }: TugasProps) {
-  const [isModalOpen, setIsModalOpen] = useState(onImportQuickTask);
+  const [statusTab, setStatusTab] = useState<StatusTab>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterCourse, setFilterCourse] = useState('all');
+  const [filterPriority, setFilterPriority] = useState<'all' | Priority>('all');
+  const [sortBy, setSortBy] = useState<'activeFirst' | 'deadlineAsc' | 'priorityHigh'>(
+    'activeFirst',
+  );
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(tasks[0]?.id ?? null);
+
+  // Modal states
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [taskToDelete, setTaskToDelete] = useState<{ id: string; title: string } | null>(null);
 
-  // Search & Filter state
-  const [searchQuery, setSearchQuery] = useState('');
-  const [filterCourse, setFilterCourse] = useState('all');
-  const [filterPriority, setFilterPriority] = useState('all');
-  const [filterStatus, setFilterStatus] = useState('all');
-  const [sortBy, setSortBy] = useState<'deadlineAsc' | 'deadlineDesc' | 'priorityHigh' | 'title'>('deadlineAsc');
-
-  // Form states
-  const [courseId, setCourseId] = useState(courses[0]?.id || '');
+  const [courseId, setCourseId] = useState(courses[0]?.id ?? '');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [deadline, setDeadline] = useState(todayStr);
   const [priority, setPriority] = useState<Priority>('Sedang');
   const [status, setStatus] = useState<TaskStatus>('Belum Mulai');
-  const [error, setError] = useState('');
+  const [formError, setFormError] = useState('');
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (onImportQuickTask) {
       openAddModal();
       onToggleQuickTaskDone();
     }
   }, [onImportQuickTask]);
 
+  const counts = {
+    all: tasks.length,
+    'Belum Mulai': tasks.filter((t) => t.status === 'Belum Mulai').length,
+    Proses: tasks.filter((t) => t.status === 'Proses').length,
+    Selesai: tasks.filter((t) => t.status === 'Selesai').length,
+  };
+  const activeCount = counts['Belum Mulai'] + counts.Proses;
+
+  const filteredTasks = tasks
+    .filter((t) => {
+      const matchTab = statusTab === 'all' || t.status === statusTab;
+      const q = searchQuery.trim().toLowerCase();
+      const matchSearch =
+        !q || t.title.toLowerCase().includes(q) || t.description.toLowerCase().includes(q);
+      const matchCourse = filterCourse === 'all' || t.courseId === filterCourse;
+      const matchPriority = filterPriority === 'all' || t.priority === filterPriority;
+      return matchTab && matchSearch && matchCourse && matchPriority;
+    })
+    .sort((a, b) => {
+      if (sortBy === 'activeFirst') {
+        const aDone = a.status === 'Selesai' ? 1 : 0;
+        const bDone = b.status === 'Selesai' ? 1 : 0;
+        if (aDone !== bDone) return aDone - bDone;
+        return a.deadline.localeCompare(b.deadline);
+      }
+      if (sortBy === 'deadlineAsc') {
+        return a.deadline.localeCompare(b.deadline);
+      }
+      const weight: Record<Priority, number> = { Tinggi: 3, Sedang: 2, Rendah: 1 };
+      return weight[b.priority] - weight[a.priority] || a.deadline.localeCompare(b.deadline);
+    });
+
+  // Keep selectedTaskId valid
+  useEffect(() => {
+    if (filteredTasks.length === 0) {
+      setSelectedTaskId(null);
+    } else if (!selectedTaskId || !filteredTasks.some((t) => t.id === selectedTaskId)) {
+      setSelectedTaskId(filteredTasks[0].id);
+    }
+  }, [filteredTasks, selectedTaskId]);
+
+  const selectedTask = filteredTasks.find((t) => t.id === selectedTaskId) ?? null;
+  const selectedCourse = selectedTask
+    ? courses.find((c) => c.id === selectedTask.courseId) ?? null
+    : null;
+
   const openAddModal = () => {
     setEditingTask(null);
-    setCourseId(courses[0]?.id || '');
+    setCourseId(courses[0]?.id ?? '');
     setTitle('');
     setDescription('');
     setDeadline(todayStr);
     setPriority('Sedang');
     setStatus('Belum Mulai');
-    setError('');
+    setFormError('');
     setIsModalOpen(true);
   };
 
@@ -87,514 +126,549 @@ export default function Tugas({
     setDeadline(t.deadline);
     setPriority(t.priority);
     setStatus(t.status);
-    setError('');
+    setFormError('');
     setIsModalOpen(true);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !courseId) {
-      setError('Judul tugas dan Mata Kuliah wajib diisi!');
+    if (!title.trim() || !courseId || !deadline) {
+      setFormError('Judul tugas, mata kuliah, dan tanggal deadline wajib diisi.');
       return;
     }
-    if (!deadline) {
-      setError('Tanggal deadline wajib ditentukan!');
-      return;
-    }
-
-    const taskData = {
+    const payload = {
       courseId,
       title: title.trim(),
       description: description.trim(),
       deadline,
       priority,
-      status
+      status,
     };
-
     if (editingTask) {
-      onEditTask(editingTask.id, taskData);
+      onEditTask(editingTask.id, payload);
     } else {
-      onAddTask(taskData);
+      onAddTask(payload);
     }
-
     setIsModalOpen(false);
   };
 
-  const handleDelete = (id: string, titleName: string) => {
-    setTaskToDelete({ id, title: titleName });
-  };
-
-  // Helper styles for priority & status
-  const getPriorityStyle = (p: Priority) => {
-    switch (p) {
-      case 'Tinggi':
-        return 'bg-rose-50 text-rose-700 border-rose-200';
-      case 'Sedang':
-        return 'bg-amber-50 text-amber-700 border-amber-200';
-      case 'Rendah':
-        return 'bg-blue-50 text-blue-700 border-blue-200';
+  const getStatusPillStyle = (s: TaskStatus) => {
+    if (s === 'Proses') {
+      return { backgroundColor: 'var(--ef-accent-soft)', color: 'var(--ef-accent-ink)' };
     }
-  };
-
-  const getStatusStyle = (s: TaskStatus) => {
-    switch (s) {
-      case 'Belum Mulai':
-        return 'bg-slate-100 text-slate-700 border-slate-200';
-      case 'Proses':
-        return 'bg-indigo-50 text-indigo-700 border-indigo-200';
-      case 'Selesai':
-        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+    if (s === 'Selesai') {
+      return { backgroundColor: 'var(--ef-positive-bg)', color: 'var(--ef-positive-ink)' };
     }
+    return { backgroundColor: 'var(--ef-tonal)', color: 'var(--ef-muted)' };
   };
 
-  // Filter & Sort Logic
-  const filteredTasks = tasks
-    .filter((t) => {
-      const matchSearch = t.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          t.description.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchCourse = filterCourse === 'all' || t.courseId === filterCourse;
-      const matchPriority = filterPriority === 'all' || t.priority === filterPriority;
-      const matchStatus = filterStatus === 'all' || t.status === filterStatus;
+  const getPriorityPillStyle = (p: Priority) => {
+    if (p === 'Tinggi') {
+      return { backgroundColor: 'var(--ef-warning-bg)', color: 'var(--ef-warning-ink)' };
+    }
+    return { backgroundColor: 'var(--ef-tonal)', color: 'var(--ef-muted)' };
+  };
 
-      return matchSearch && matchCourse && matchPriority && matchStatus;
-    })
-    .sort((a, b) => {
-      if (sortBy === 'deadlineAsc') {
-        return a.deadline.localeCompare(b.deadline);
-      }
-      if (sortBy === 'deadlineDesc') {
-        return b.deadline.localeCompare(a.deadline);
-      }
-      if (sortBy === 'title') {
-        return a.title.localeCompare(b.title);
-      }
-      if (sortBy === 'priorityHigh') {
-        const priorityScore = { 'Tinggi': 3, 'Sedang': 2, 'Rendah': 1 };
-        return priorityScore[b.priority] - priorityScore[a.priority];
-      }
-      return 0;
-    });
+  const tabs: { key: StatusTab; label: string; count: number }[] = [
+    { key: 'all', label: 'Semua', count: counts.all },
+    { key: 'Belum Mulai', label: 'Belum mulai', count: counts['Belum Mulai'] },
+    { key: 'Proses', label: 'Proses', count: counts.Proses },
+    { key: 'Selesai', label: 'Selesai', count: counts.Selesai },
+  ];
 
   return (
     <div className="space-y-6" id="tasks-manager-panel">
-      {/* View Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-805 pb-4">
-        <div>
-          <h1 className="font-display text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight flex items-center gap-2">
-            <ClipboardList className="h-6 w-6 text-indigo-600 dark:text-indigo-400" /> Daftar Tugas & Pengumpulan
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Pantau semua tugas akademik, atur tanggal pengumpulan, tingkat prioritas, status kerja beserta notifikasi alarmnya.
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--ef-text)]">Tugas</h1>
+          <p className="text-sm text-[var(--ef-muted)] num">
+            {activeCount} tugas aktif · {counts.Proses} sedang dikerjakan · {counts.Selesai} selesai
           </p>
         </div>
         <button
+          type="button"
           onClick={openAddModal}
           disabled={courses.length === 0}
-          className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm transition-all hover:bg-indigo-700 active:scale-95 disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-600 disabled:cursor-not-allowed cursor-pointer leading-none shrink-0"
           id="btn-add-task-main"
+          className="h-9 px-4 rounded-md bg-[var(--ef-accent)] hover:bg-[var(--ef-accent-hover)] text-white text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0 self-start sm:self-auto"
         >
-          <Plus className="h-4.5 w-4.5" /> Tambah Tugas Baru
+          <Plus className="h-4 w-4" />
+          <span>Tambah tugas</span>
         </button>
       </div>
 
       {courses.length === 0 && (
-        <div className="p-4 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 text-amber-850 dark:text-amber-400 rounded-xl text-xs flex items-center gap-2.5 font-bold">
-          <AlertTriangle className="h-4 w-4 shrink-0 text-amber-550 dark:text-amber-400" />
-          <span>Silakan <strong className="text-amber-905 dark:text-amber-300">tambahkan minimal satu Mata Kuliah terlebih dahulu</strong> sebelum mendata atau membuat daftar tugas baru.</span>
+        <div
+          className="rounded-lg px-4 py-3 text-xs font-medium"
+          style={{
+            backgroundColor: 'var(--ef-warning-bg)',
+            color: 'var(--ef-warning-ink)',
+          }}
+        >
+          Tambahkan minimal satu mata kuliah terlebih dahulu sebelum membuat tugas baru.
         </div>
       )}
 
-      {/* Filter and Search Panel */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4 shadow-3xs" id="filters-container">
-        <div className="flex flex-col md:flex-row gap-3">
-          {/* Search Box */}
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-3.5 h-4 w-4 text-slate-400 font-bold" />
-            <input
-              type="text"
-              placeholder="Cari tugas berdasarkan judul atau rangkuman deskripsi..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950 pl-10 pr-4 py-2.5 text-xs font-semibold focus:bg-white dark:focus:bg-slate-900 focus:border-indigo-505 hover:border-slate-300 dark:hover:border-slate-700 focus:outline-none transition-all placeholder:text-slate-400 dark:text-slate-200"
-            />
-          </div>
-
-          {/* Sorter Selector */}
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="text-xs font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Urutkan:</span>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
-              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-indigo-500 hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer"
+      {/* Underline Status Tabs */}
+      <div className="border-b border-[var(--ef-border)] flex items-center gap-6 overflow-x-auto">
+        {tabs.map((tab) => {
+          const active = statusTab === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setStatusTab(tab.key)}
+              className={`pb-3 text-sm font-medium inline-flex items-center gap-2 border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
+                active
+                  ? 'border-[var(--ef-accent)] text-[var(--ef-text)]'
+                  : 'border-transparent text-[var(--ef-muted)] hover:text-[var(--ef-text)]'
+              }`}
             >
-              <option value="deadlineAsc">🗓️ Deadline Terdekat</option>
-              <option value="deadlineDesc">🗓️ Deadline Terjauh</option>
-              <option value="priorityHigh">🔥 Prioritas Tertinggi</option>
-              <option value="title">🔤 Abjad Judul</option>
-            </select>
-          </div>
+              <span>{tab.label}</span>
+              <span
+                className="text-xs px-1.5 py-0.5 rounded num"
+                style={
+                  active
+                    ? { backgroundColor: 'var(--ef-accent-soft)', color: 'var(--ef-accent-ink)' }
+                    : { backgroundColor: 'var(--ef-tonal)', color: 'var(--ef-muted)' }
+                }
+              >
+                {tab.count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Filters */}
+      <div className="flex flex-col md:flex-row md:items-center gap-3">
+        <div className="relative flex-1 max-w-sm">
+          <Search className="h-4 w-4 text-[var(--ef-faint)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Cari judul tugas"
+            className="w-full h-9 rounded-md border border-[var(--ef-control)] bg-[var(--ef-surface)] pl-9 pr-3 text-sm text-[var(--ef-text)] placeholder:text-[var(--ef-faint)]"
+          />
         </div>
 
-        {/* Faceted Filters Accordion */}
-        <div className="flex flex-wrap gap-2.5 items-center justify-start border-t border-slate-100 dark:border-slate-800 pt-3.5 text-xs">
-          <span className="flex items-center gap-1 text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider text-[10px]">
-            <Filter className="h-3 w-3 text-slate-450 dark:text-slate-400" /> Filter:
-          </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Filter mata kuliah"
+            value={filterCourse}
+            onChange={(e) => setFilterCourse(e.target.value)}
+            className="h-9 rounded-md border border-[var(--ef-control)] bg-[var(--ef-surface)] px-3 text-xs font-medium text-[var(--ef-text)] cursor-pointer"
+          >
+            <option value="all">Semua mata kuliah</option>
+            {courses.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
 
-          {/* Course filter */}
-          <div>
-            <select
-              value={filterCourse}
-              onChange={(e) => setFilterCourse(e.target.value)}
-              className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-200 font-bold focus:outline-none hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer transition-all"
-            >
-              <option value="all">Mata Kuliah (Semua)</option>
-              {courses.map(c => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-            </select>
-          </div>
+          <select
+            aria-label="Filter prioritas"
+            value={filterPriority}
+            onChange={(e) => setFilterPriority(e.target.value as 'all' | Priority)}
+            className="h-9 rounded-md border border-[var(--ef-control)] bg-[var(--ef-surface)] px-3 text-xs font-medium text-[var(--ef-text)] cursor-pointer"
+          >
+            <option value="all">Semua prioritas</option>
+            <option value="Tinggi">Prioritas tinggi</option>
+            <option value="Sedang">Prioritas sedang</option>
+            <option value="Rendah">Prioritas rendah</option>
+          </select>
 
-          {/* Priority filter */}
-          <div>
-            <select
-              value={filterPriority}
-              onChange={(e) => setFilterPriority(e.target.value)}
-              className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-200 font-bold focus:outline-none hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer transition-all"
-            >
-              <option value="all">Semua Prioritas</option>
-              <option value="Tinggi">Tinggi</option>
-              <option value="Sedang">Sedang</option>
-              <option value="Rendah">Rendah</option>
-            </select>
-          </div>
-
-          {/* Status filter */}
-          <div>
-            <select
-              value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value)}
-              className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-200 font-bold focus:outline-none hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer transition-all"
-            >
-              <option value="all">Semua Status</option>
-              <option value="Belum Mulai">Belum Mulai</option>
-              <option value="Proses">Dalam Proses</option>
-              <option value="Selesai">Selesai</option>
-            </select>
-          </div>
-
-          {/* Clear Filters helper */}
-          {(filterCourse !== 'all' || filterPriority !== 'all' || filterStatus !== 'all' || searchQuery !== '') && (
-            <button
-              onClick={() => {
-                setFilterCourse('all');
-                setFilterPriority('all');
-                setFilterStatus('all');
-                setSearchQuery('');
-              }}
-              className="text-xs text-indigo-600 dark:text-indigo-400 hover:text-indigo-850 dark:hover:text-indigo-300 font-bold ml-auto transition-colors cursor-pointer"
-            >
-              Atur Ulang Filter
-            </button>
-          )}
+          <select
+            aria-label="Urutkan tugas"
+            value={sortBy}
+            onChange={(e) =>
+              setSortBy(e.target.value as 'activeFirst' | 'deadlineAsc' | 'priorityHigh')
+            }
+            className="h-9 rounded-md border border-[var(--ef-control)] bg-[var(--ef-surface)] px-3 text-xs font-medium text-[var(--ef-text)] cursor-pointer"
+          >
+            <option value="activeFirst">Aktif dahulu · deadline terdekat</option>
+            <option value="deadlineAsc">Deadline terdekat</option>
+            <option value="priorityHigh">Prioritas tertinggi</option>
+          </select>
         </div>
       </div>
 
-      {/* Task Count Label */}
-      <p className="text-xs text-slate-400 dark:text-slate-500 font-bold">
-        Memperlihatkan {filteredTasks.length} dari total {tasks.length} tugas akademik.
-      </p>
-
-      {/* Tasks Render List */}
-      {filteredTasks.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5" id="tasks-cards-layout">
-          {filteredTasks.map((t) => {
-            const course = courses.find((c) => c.id === t.courseId);
-            const colorPreset = course ? COLOR_PRESETS[course.color] : COLOR_PRESETS.blue;
-            const alert = getDeadlineAlert(t.deadline, todayStr, t.status);
-
-            // Determine alarm color borders
-            let cardBorderX = 'border-l-slate-300 dark:border-l-slate-700';
-            if (t.status === 'Selesai') {
-              cardBorderX = 'border-l-emerald-500';
-            } else if (alert?.type === 'danger') {
-              cardBorderX = 'border-l-rose-500';
-            } else if (alert?.type === 'warning') {
-              cardBorderX = 'border-l-amber-500';
-            } else if (course) {
-              cardBorderX = 'border-l-indigo-500';
-            }
-
-            return (
-              <div
-                key={t.id}
-                className={`rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-2xs hover:shadow-xs transition-all duration-200 hover:-translate-y-0.5 flex flex-col justify-between gap-4 border-l-4 ${cardBorderX}`}
-                id={`task-card-${t.id}`}
-              >
-                <div className="space-y-3">
-                  {/* Card Badges */}
-                  <div className="flex items-start justify-between gap-2.5">
-                    <div className="flex flex-wrap items-center gap-1.5 max-w-[85%] font-sans">
-                      {course ? (
-                        <span className={`inline-block text-[9px] uppercase font-bold tracking-tight px-2 py-0.5 rounded border ${colorPreset?.border} ${colorPreset?.bg} ${colorPreset?.text}`}>
-                          {course.name}
-                        </span>
-                      ) : (
-                        <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-705 px-2 py-0.5 rounded-full">
-                          MK Terhapus
-                        </span>
-                      )}
-
-                      {/* Priority pill */}
-                      <span className={`inline-block text-[9px] font-extrabold uppercase px-2 py-0.5 rounded border tracking-wide ${getPriorityStyle(t.priority)}`}>
-                        {t.priority}
-                      </span>
-                    </div>
-
-                    {/* Action panel */}
-                    <div className="flex items-center gap-0.5 shrink-0">
-                      <button
-                        onClick={() => openEditModal(t)}
-                        className="rounded-lg p-1.5 text-slate-400 dark:text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-indigo-600 dark:hover:text-indigo-400 transition cursor-pointer"
-                        title="Sunting Tugas"
-                      >
-                        <Edit className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        onClick={() => handleDelete(t.id, t.title)}
-                        className="rounded-lg p-1.5 text-slate-400 dark:text-slate-500 hover:bg-rose-50 dark:hover:bg-rose-955/20 hover:text-rose-600 dark:hover:text-rose-405 transition cursor-pointer"
-                        title="Hapus Tugas"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Title & Description */}
-                  <div className="space-y-1.5">
-                    <h3 className={`font-display text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 leading-snug ${t.status === 'Selesai' ? 'line-through text-slate-400 dark:text-slate-500 font-medium' : ''}`}>
-                      {t.title}
-                    </h3>
-                    <p className={`text-xs leading-relaxed text-slate-550 dark:text-slate-400 ${t.status === 'Selesai' ? 'text-slate-400 dark:text-slate-550' : ''}`}>
-                      {t.description || <em className="text-slate-400 dark:text-slate-500 font-medium pb-0.5 inline-block">Tidak ada rincian deskripsi tambahan.</em>}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Footer section */}
-                <div className="pt-3.5 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                  {/* Deadline date */}
-                  <div className="space-y-1 bg-slate-50/50 dark:bg-slate-950/40 p-2 rounded-lg border border-slate-100/60 dark:border-slate-805 flex-1">
-                    <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400 font-bold text-[11px]">
-                      <Calendar className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400 shrink-0" />
-                      <span>{formatIndonesianDate(t.deadline)}</span>
-                    </div>
-
-                    {/* Alarm Remaining Time warning */}
-                    {t.status !== 'Selesai' && alert && (
-                      <span className={`inline-flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded border justify-center ${
-                        alert.type === 'danger' ? 'text-rose-705 dark:text-rose-400 border-rose-200 dark:border-rose-900/45 bg-rose-50 dark:bg-rose-950/20 animate-pulse' : 
-                        alert.type === 'warning' ? 'text-amber-705 dark:text-amber-400 border-amber-200 dark:border-amber-900/45 bg-amber-50 dark:bg-amber-950/20' : 
-                        'text-indigo-705 dark:text-indigo-400 border-indigo-200 dark:border-indigo-900/40 bg-indigo-50 dark:bg-indigo-950/20'
-                      }`}>
-                        🔔 {alert.text}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Status pills / Action list toggle */}
-                  <div className="flex items-center gap-1.5 justify-between sm:justify-start">
-                    <span className={`inline-block text-[9px] uppercase tracking-wide font-extrabold px-2.5 py-1 rounded-full border ${getStatusStyle(t.status)}`}>
-                      {t.status}
-                    </span>
-
-                    {t.status !== 'Selesai' ? (
-                      <button
-                        onClick={() => onEditTask(t.id, { status: 'Selesai' })}
-                        className="rounded-lg bg-emerald-50 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-slate-800 hover:border-emerald-300 dark:hover:border-emerald-705 transition px-2.5 py-1.5 shadow-3xs border border-emerald-200 dark:border-emerald-900/30 text-[10px] font-bold flex items-center gap-1 cursor-pointer"
-                      >
-                        Selesaikan ✅
-                      </button>
-                    ) : (
-                      <button
-                        onClick={() => onEditTask(t.id, { status: 'Belum Mulai' })}
-                        className="rounded-lg bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 hover:border-slate-350 dark:hover:border-slate-600 hover:text-slate-900 dark:hover:text-white transition px-2.5 py-1.5 shadow-3xs border border-slate-205 dark:border-slate-700 text-[10px] font-bold cursor-pointer"
-                      >
-                        Buka Kembali
-                      </button>
-                    )}
-                  </div>
-                </div>
+      {/* Master-Detail Split */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Left: Task list */}
+        <div className="lg:col-span-8 rounded-xl border border-[var(--ef-border)] bg-[var(--ef-surface)] overflow-hidden">
+          {filteredTasks.length > 0 ? (
+            <>
+              <div className="hidden sm:grid grid-cols-12 gap-3 px-4 py-2.5 border-b border-[var(--ef-rule)] text-xs font-medium text-[var(--ef-muted)]">
+                <div className="col-span-7">Tugas / mata kuliah</div>
+                <div className="col-span-3">Deadline</div>
+                <div className="col-span-2 text-right">Status</div>
               </div>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="flex flex-col items-center justify-center py-16 px-5 text-center bg-slate-50 dark:bg-slate-900 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800" id="empty-tasks">
-          <div className="rounded-full bg-indigo-50 dark:bg-slate-800 p-4 mb-3">
-            <ClipboardList className="h-8 w-8 text-indigo-500 dark:text-indigo-400" />
-          </div>
-          <h3 className="font-display font-bold text-slate-800 dark:text-slate-200 text-base">Tugas Tidak Ditemukan</h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm leading-relaxed">
-            {tasks.length > 0
-              ? 'Tidak ada tugas yang sesuai dengan pencarian atau kriteria filter Anda saat ini.'
-              : 'Anda belum mendaftarkan tugas akademik. Mulailah mencatat tugas mandiri Anda untuk memicu alarm jadwal pengerjaan!'}
-          </p>
-          {tasks.length > 0 ? (
-            <button
-              onClick={() => {
-                setFilterCourse('all');
-                setFilterPriority('all');
-                setFilterStatus('all');
-                setSearchQuery('');
-              }}
-              className="mt-4 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-xs transition cursor-pointer"
-            >
-              Reset Semua Filter
-            </button>
+
+              <div className="divide-y divide-[var(--ef-rule)]">
+                {filteredTasks.map((task) => {
+                  const course = courses.find((c) => c.id === task.courseId);
+                  const isSelected = task.id === selectedTask?.id;
+                  const isDone = task.status === 'Selesai';
+                  const diff = getDayDifference(task.deadline, todayStr);
+                  const deadlineColor =
+                    !isDone && diff <= 1
+                      ? 'var(--ef-negative)'
+                      : !isDone && diff <= 3
+                        ? 'var(--ef-warning)'
+                        : 'var(--ef-text)';
+
+                  return (
+                    <div
+                      key={task.id}
+                      id={`task-card-${task.id}`}
+                      onClick={() => setSelectedTaskId(task.id)}
+                      className={`grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-3 px-4 py-3.5 items-center cursor-pointer transition-colors ${
+                        isSelected
+                          ? 'bg-[var(--ef-accent-soft)]/60'
+                          : 'hover:bg-[var(--ef-ground)]/60'
+                      }`}
+                    >
+                      <div className="sm:col-span-7 flex items-start gap-3 min-w-0">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onEditTask(task.id, {
+                              status: isDone ? 'Belum Mulai' : 'Selesai',
+                            });
+                          }}
+                          aria-label={isDone ? `Buka kembali ${task.title}` : `Selesaikan ${task.title}`}
+                          className={`mt-0.5 h-4 w-4 rounded border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+                            isDone
+                              ? 'bg-[var(--ef-accent)] border-[var(--ef-accent)] text-white'
+                              : 'border-[var(--ef-control)] bg-[var(--ef-surface)] hover:border-[var(--ef-accent)]'
+                          }`}
+                        >
+                          {isDone && <Check className="h-3 w-3" />}
+                        </button>
+                        <div className="min-w-0">
+                          <p
+                            className={`text-sm font-medium truncate ${
+                              isDone
+                                ? 'line-through text-[var(--ef-muted)]'
+                                : 'text-[var(--ef-text)]'
+                            }`}
+                          >
+                            {task.title}
+                          </p>
+                          <p className="text-xs text-[var(--ef-muted)] truncate mt-0.5">
+                            {course?.name ?? 'Mata kuliah'}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="sm:col-span-3 pl-7 sm:pl-0 text-xs num">
+                        <p className="font-medium" style={{ color: deadlineColor }}>
+                          {formatIndonesianDayMonth(task.deadline)}
+                        </p>
+                        <p className="text-[var(--ef-muted)]">Prioritas {task.priority.toLowerCase()}</p>
+                      </div>
+
+                      <div className="sm:col-span-2 pl-7 sm:pl-0 flex sm:justify-end">
+                        <span
+                          className="text-xs font-medium px-2.5 py-1 rounded-md"
+                          style={getStatusPillStyle(task.status)}
+                        >
+                          {task.status}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="px-4 py-2.5 border-t border-[var(--ef-rule)] text-xs text-[var(--ef-muted)] num">
+                Menampilkan {filteredTasks.length} dari {tasks.length} tugas
+              </div>
+            </>
           ) : (
-            <button
-              onClick={openAddModal}
-              disabled={courses.length === 0}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-600 disabled:cursor-not-allowed cursor-pointer"
-            >
-              <Plus className="h-4 w-4" /> Tambah Tugas Baru
-            </button>
+            <div className="p-8 text-center space-y-2">
+              <p className="text-sm font-medium text-[var(--ef-text)]">
+                Tidak ada tugas pada tampilan ini.
+              </p>
+              <p className="text-xs text-[var(--ef-muted)]">
+                Ubah filter di atas atau tambahkan tugas baru untuk mulai mencatat deadline.
+              </p>
+            </div>
           )}
         </div>
-      )}
 
-      {/* CRUD Overlay Modal */}
+        {/* Right: Detail tugas panel */}
+        <aside className="lg:col-span-4 rounded-xl border border-[var(--ef-border)] bg-[var(--ef-surface)] p-5">
+          {selectedTask ? (
+            <div className="space-y-4">
+              <p className="text-xs font-medium text-[var(--ef-muted)]">Detail tugas</p>
+
+              <div className="space-y-2.5">
+                <h2 className="text-base font-semibold text-[var(--ef-text)] leading-snug">
+                  {selectedTask.title}
+                </h2>
+                <div className="flex flex-wrap gap-2">
+                  <span
+                    className="text-xs font-medium px-2.5 py-1 rounded-md"
+                    style={getStatusPillStyle(selectedTask.status)}
+                  >
+                    {selectedTask.status}
+                  </span>
+                  <span
+                    className="text-xs font-medium px-2.5 py-1 rounded-md"
+                    style={getPriorityPillStyle(selectedTask.priority)}
+                  >
+                    Prioritas {selectedTask.priority.toLowerCase()}
+                  </span>
+                </div>
+              </div>
+
+              <div className="space-y-3 pt-2 border-t border-[var(--ef-rule)] text-sm">
+                <div>
+                  <p className="text-xs text-[var(--ef-muted)]">Mata kuliah</p>
+                  <p className="font-medium text-[var(--ef-text)] mt-0.5">
+                    {selectedCourse ? `${selectedCourse.code} · ${selectedCourse.name}` : '—'}
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-xs text-[var(--ef-muted)]">Deadline</p>
+                  <p className="font-medium text-[var(--ef-text)] mt-0.5 num">
+                    {formatIndonesianDate(selectedTask.deadline)}
+                  </p>
+                  {(() => {
+                    const alert = getDeadlineAlert(
+                      selectedTask.deadline,
+                      todayStr,
+                      selectedTask.status,
+                    );
+                    if (!alert) return null;
+                    return (
+                      <p
+                        className="text-xs font-medium mt-0.5"
+                        style={{
+                          color:
+                            alert.type === 'danger'
+                              ? 'var(--ef-negative)'
+                              : alert.type === 'warning'
+                                ? 'var(--ef-warning)'
+                                : 'var(--ef-accent-ink)',
+                        }}
+                      >
+                        {alert.text}
+                      </p>
+                    );
+                  })()}
+                </div>
+
+                <div>
+                  <p className="text-xs text-[var(--ef-muted)]">Deskripsi</p>
+                  <p className="text-sm text-[var(--ef-text)] mt-0.5 leading-relaxed">
+                    {selectedTask.description || 'Belum ada deskripsi tambahan.'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Actions */}
+              <div className="pt-3 border-t border-[var(--ef-rule)] space-y-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onEditTask(selectedTask.id, {
+                      status: selectedTask.status === 'Selesai' ? 'Belum Mulai' : 'Selesai',
+                    })
+                  }
+                  className="w-full h-9 px-3 rounded-md bg-[var(--ef-accent)] hover:bg-[var(--ef-accent-hover)] text-white text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Check className="h-4 w-4" />
+                  <span>
+                    {selectedTask.status === 'Selesai' ? 'Buka kembali tugas' : 'Tandai selesai'}
+                  </span>
+                </button>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openEditModal(selectedTask)}
+                    className="h-9 px-3 rounded-md border border-[var(--ef-control)] bg-[var(--ef-surface)] hover:bg-[var(--ef-hover)] text-sm font-medium text-[var(--ef-text)] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Edit2 className="h-3.5 w-3.5" />
+                    <span>Edit tugas</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setTaskToDelete({ id: selectedTask.id, title: selectedTask.title })
+                    }
+                    className="h-9 px-3 rounded-md border border-[var(--ef-control)] bg-[var(--ef-surface)] hover:bg-[var(--ef-negative-bg)] hover:text-[var(--ef-negative)] text-sm font-medium text-[var(--ef-muted)] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>Hapus</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="py-10 text-center space-y-1">
+              <p className="text-sm font-medium text-[var(--ef-text)]">Pilih tugas</p>
+              <p className="text-xs text-[var(--ef-muted)]">
+                Klik salah satu tugas di daftar untuk melihat rincian dan mengubah statusnya.
+              </p>
+            </div>
+          )}
+        </aside>
+      </div>
+
+      {/* Add/Edit Task Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs" id="task-modal">
-          <div className="relative w-full max-w-lg rounded-2xl bg-white shadow-2xl border border-slate-100 overflow-hidden animate-in fade-in zoom-in duration-200" onClick={(e) => e.stopPropagation()}>
-            {/* Modal Header */}
-            <div className="flex items-center justify-between bg-slate-50 border-b border-slate-100 px-6 py-4">
-              <h2 className="font-display font-bold text-slate-900 text-sm sm:text-base">
-                {editingTask ? 'Sunting Tugas Akademik ✍️' : 'Tambah Tugas Akademik Baru 📝'}
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45"
+          role="dialog"
+          aria-modal="true"
+          id="task-modal"
+          onClick={() => setIsModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-xl border border-[var(--ef-border)] bg-[var(--ef-surface)] shadow-xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--ef-rule)]">
+              <h2 className="text-base font-semibold text-[var(--ef-text)]">
+                {editingTask ? 'Edit tugas' : 'Tambah tugas'}
               </h2>
               <button
+                type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700 transition cursor-pointer"
+                aria-label="Tutup"
+                className="h-8 w-8 rounded-md flex items-center justify-center text-[var(--ef-muted)] hover:bg-[var(--ef-hover)] cursor-pointer"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            {/* Modal Form body */}
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
-              {error && (
-                <div className="flex items-center gap-2 p-3 bg-rose-50 text-rose-700 rounded-lg border border-rose-100 text-xs font-bold animate-pulse">
-                  <AlertTriangle className="h-4 w-4 shrink-0" />
-                  <span>{error}</span>
+              {formError && (
+                <div
+                  className="flex items-center gap-2 px-3 py-2.5 rounded-md text-xs font-medium"
+                  style={{
+                    backgroundColor: 'var(--ef-negative-bg)',
+                    color: 'var(--ef-negative-ink)',
+                  }}
+                >
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <span>{formError}</span>
                 </div>
               )}
 
-              {/* Course Selection */}
-              <div className="space-y-1">
-                <label className="text-[11px] font-bold text-slate-600">Afiliasi Mata Kuliah <span className="text-red-500">*</span></label>
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-[var(--ef-text)] block">
+                  Mata kuliah
+                </label>
                 <select
                   value={courseId}
                   onChange={(e) => setCourseId(e.target.value)}
                   required
-                  className="w-full rounded-lg border border-slate-200 bg-white hover:border-slate-350 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100/50 focus:outline-none px-3 py-2 text-xs font-bold transition-all bg-white cursor-pointer"
+                  className="w-full h-9 rounded-md border border-[var(--ef-control)] bg-[var(--ef-surface)] px-3 text-sm text-[var(--ef-text)]"
                 >
-                  <option value="" disabled>--- Pilih Mata Kuliah Terdaftar ---</option>
+                  <option value="" disabled>
+                    Pilih mata kuliah
+                  </option>
                   {courses.map((c) => (
                     <option key={c.id} value={c.id}>
-                      [{c.code}] {c.name}
+                      {c.code} · {c.name}
                     </option>
                   ))}
                 </select>
               </div>
 
-              {/* Title */}
-              <div className="space-y-1">
-                <label className="text-[11px] font-bold text-slate-600">Judul Tugas / Pekerjaan <span className="text-red-500">*</span></label>
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-[var(--ef-text)] block">
+                  Judul tugas
+                </label>
                 <input
                   type="text"
                   required
-                  placeholder="Contoh: Membuat Rangkuman Bab 3, Proyek Akhir"
+                  maxLength={150}
+                  placeholder="Analisis Kebutuhan Sistem CRM"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full rounded-lg border border-slate-200 bg-white hover:border-slate-350 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100/50 focus:outline-none px-3 py-2 text-xs font-medium transition-all"
-                  maxLength={100}
+                  className="w-full h-9 rounded-md border border-[var(--ef-control)] bg-[var(--ef-surface)] px-3 text-sm text-[var(--ef-text)]"
                 />
               </div>
 
-              {/* Description */}
-              <div className="space-y-1">
-                <label className="text-[11px] font-bold text-slate-600">Instruksi / Rincian Deskripsi</label>
+              <div className="space-y-1.5">
+                <label className="text-xs font-medium text-[var(--ef-text)] block">
+                  Deskripsi (opsional)
+                </label>
                 <textarea
-                  placeholder="Contoh: Lampirkan berkas dalam tipe PDF, minimal 10 halaman, menggunakan referensi IEEE..."
+                  rows={3}
+                  maxLength={600}
+                  placeholder="Rincian instruksi, format berkas, atau catatan pengumpulan."
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  rows={3}
-                  className="w-full rounded-lg border border-slate-200 bg-white hover:border-slate-350 focus:border-indigo-505 focus:ring-4 focus:ring-indigo-100/50 focus:outline-none px-3 py-2 text-xs font-medium resize-none transition-all"
-                  maxLength={300}
+                  className="w-full rounded-md border border-[var(--ef-control)] bg-[var(--ef-surface)] px-3 py-2 text-sm text-[var(--ef-text)] resize-none"
                 />
               </div>
 
-              {/* Deadline */}
-              <div className="space-y-1">
-                <label className="text-[11px] font-bold text-slate-600">Tanggal Pengumpulan (Deadline) <span className="text-red-500">*</span></label>
-                <input
-                  type="date"
-                  required
-                  value={deadline}
-                  min="2020-01-01"
-                  max="2035-12-31"
-                  onChange={(e) => setDeadline(e.target.value)}
-                  className="w-full rounded-lg border border-slate-200 bg-white hover:border-slate-350 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100/50 focus:outline-none px-3 py-2 text-xs font-medium bg-white font-mono transition-all"
-                />
-                <p className="text-[10px] text-slate-400 font-medium">
-                  Sistem otomatis mengalkulasi alarm untuk H-1, H-3, dan H-7 berdasarkan pilihan tanggal kumpul ini.
-                </p>
-              </div>
-
-              {/* Priority & Status Row */}
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-slate-600">Tingkat Prioritas <span className="text-red-500">*</span></label>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-[var(--ef-text)] block">
+                    Deadline
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={deadline}
+                    onChange={(e) => setDeadline(e.target.value)}
+                    className="w-full h-9 rounded-md border border-[var(--ef-control)] bg-[var(--ef-surface)] px-2.5 text-sm text-[var(--ef-text)] num"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-[var(--ef-text)] block">
+                    Prioritas
+                  </label>
                   <select
                     value={priority}
                     onChange={(e) => setPriority(e.target.value as Priority)}
-                    className="w-full rounded-lg border border-slate-200 bg-white hover:border-slate-350 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100/50 focus:outline-none px-3 py-2 text-xs font-bold transition-all bg-white cursor-pointer"
+                    className="w-full h-9 rounded-md border border-[var(--ef-control)] bg-[var(--ef-surface)] px-2.5 text-sm text-[var(--ef-text)]"
                   >
-                    <option value="Tinggi">🔴 Tinggi</option>
-                    <option value="Sedang">🟡 Sedang</option>
-                    <option value="Rendah">🔵 Rendah</option>
+                    <option value="Tinggi">Tinggi</option>
+                    <option value="Sedang">Sedang</option>
+                    <option value="Rendah">Rendah</option>
                   </select>
                 </div>
-
-                <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-slate-600">Status Pengerjaan <span className="text-red-500">*</span></label>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-[var(--ef-text)] block">Status</label>
                   <select
                     value={status}
                     onChange={(e) => setStatus(e.target.value as TaskStatus)}
-                    className="w-full rounded-lg border border-slate-200 bg-white hover:border-slate-350 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100/50 focus:outline-none px-3 py-2 text-xs font-bold transition-all bg-white cursor-pointer"
+                    className="w-full h-9 rounded-md border border-[var(--ef-control)] bg-[var(--ef-surface)] px-2.5 text-sm text-[var(--ef-text)]"
                   >
-                    <option value="Belum Mulai">⚪ Belum Mulai</option>
-                    <option value="Proses">🔵 Sedang Proses</option>
-                    <option value="Selesai">🟢 Selesai</option>
+                    <option value="Belum Mulai">Belum Mulai</option>
+                    <option value="Proses">Proses</option>
+                    <option value="Selesai">Selesai</option>
                   </select>
                 </div>
               </div>
 
-              {/* Actions Footer */}
-              <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--ef-rule)]">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="rounded-lg border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
+                  className="h-9 px-4 rounded-md border border-[var(--ef-control)] text-sm font-medium text-[var(--ef-text)] hover:bg-[var(--ef-hover)] cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="rounded-lg bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-indigo-700 transition cursor-pointer"
+                  className="h-9 px-4 rounded-md bg-[var(--ef-accent)] hover:bg-[var(--ef-accent-hover)] text-white text-sm font-medium cursor-pointer"
                 >
-                  {editingTask ? 'Simpan Perubahan' : 'Rekam Tugas'}
+                  {editingTask ? 'Simpan perubahan' : 'Simpan tugas'}
                 </button>
               </div>
             </form>
@@ -602,23 +676,27 @@ export default function Tugas({
         </div>
       )}
 
+      {/* Delete confirmation */}
       {taskToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
-          <div className="relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl border border-slate-100 space-y-4" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center gap-3 text-rose-600">
-              <div className="p-2 bg-rose-50 rounded-full">
-                <Trash2 className="h-6 w-6" />
-              </div>
-              <h3 className="font-display font-bold text-slate-900 text-sm sm:text-base">Hapus Tugas</h3>
-            </div>
-            <p className="text-xs text-slate-500 leading-relaxed">
-              Hapus tugas <strong>{taskToDelete.title}</strong> dari daftar perkuliahan Anda?
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setTaskToDelete(null)}
+        >
+          <div
+            className="w-full max-w-sm rounded-xl border border-[var(--ef-border)] bg-[var(--ef-surface)] p-6 space-y-4 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-base font-semibold text-[var(--ef-text)]">Hapus tugas</h3>
+            <p className="text-sm text-[var(--ef-muted)] leading-relaxed">
+              Hapus tugas <strong className="text-[var(--ef-text)]">{taskToDelete.title}</strong>?
             </p>
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 type="button"
                 onClick={() => setTaskToDelete(null)}
-                className="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
+                className="h-9 px-3.5 rounded-md border border-[var(--ef-control)] text-sm font-medium text-[var(--ef-text)] hover:bg-[var(--ef-hover)] cursor-pointer"
               >
                 Batal
               </button>
@@ -628,7 +706,7 @@ export default function Tugas({
                   onDeleteTask(taskToDelete.id);
                   setTaskToDelete(null);
                 }}
-                className="rounded-lg bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-rose-700 transition cursor-pointer animate-in zoom-in-50 duration-75"
+                className="h-9 px-3.5 rounded-md bg-[var(--ef-negative)] text-white text-sm font-medium hover:opacity-90 cursor-pointer"
               >
                 Hapus
               </button>
